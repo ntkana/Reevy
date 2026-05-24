@@ -1,0 +1,1126 @@
+// ============================================================
+//  REEVY — ASP.NET Core 8 Web API
+//  Estrutura de arquivos:
+//
+//  Reevy.API/
+//  ├── Program.cs
+//  ├── appsettings.json
+//  ├── Data/
+//  │   ├── ReevyDbContext.cs
+//  │   └── Migrations/ (gerado pelo EF)
+//  ├── Models/          (entidades)
+//  ├── DTOs/            (request / response)
+//  ├── Services/        (lógica de negócio)
+//  ├── Controllers/
+//  └── Helpers/
+// ============================================================
+
+// ──────────────────────────────────────────────────────────────
+// appsettings.json  (conteúdo — salvar como JSON separado)
+// ──────────────────────────────────────────────────────────────
+/*
+{
+  "ConnectionStrings": {
+    "Default": "Server=localhost;Database=Reevy;Trusted_Connection=True;TrustServerCertificate=True"
+  },
+  "Jwt": {
+    "Key": "TROQUE_PARA_UMA_CHAVE_SECRETA_COM_32+_CHARS",
+    "Issuer": "reevy.api",
+    "Audience": "reevy.client",
+    "ExpiresInMinutes": 60,
+    "RefreshExpiresInDays": 7
+  },
+  "Allowed Origins": ["http://localhost:5173", "https://reevy.com.br"]
+}
+*/
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Models/Usuario.cs
+// ──────────────────────────────────────────────────────────────
+namespace Reevy.API.Models;
+
+public class Usuario
+{
+    public Guid      Id            { get; set; }
+    public string    Nome          { get; set; } = "";
+    public string    Email         { get; set; } = "";
+    public string    SenhaHash     { get; set; } = "";
+    public string?   Avatar        { get; set; }
+    public string?   Bio           { get; set; }
+    public bool      Ativo         { get; set; } = true;
+    public DateTime  CriadoEm     { get; set; }
+    public DateTime  AtualizadoEm { get; set; }
+
+    public ICollection<Avaliacao>     Avaliacoes  { get; set; } = [];
+    public ICollection<Lista>         Listas      { get; set; } = [];
+    public ICollection<Favorito>      Favoritos   { get; set; } = [];
+    public ICollection<Assistido>     Assistidos  { get; set; } = [];
+    public ICollection<RefreshToken>  RefreshTokens { get; set; } = [];
+}
+
+public class RefreshToken
+{
+    public Guid     Id        { get; set; }
+    public Guid     UsuarioId { get; set; }
+    public string   Token     { get; set; } = "";
+    public DateTime Expiracao { get; set; }
+    public bool     Revogado  { get; set; }
+    public DateTime CriadoEm { get; set; }
+    public Usuario  Usuario   { get; set; } = null!;
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Models/Titulo.cs
+// ──────────────────────────────────────────────────────────────
+namespace Reevy.API.Models;
+
+public class Titulo
+{
+    public int      Id               { get; set; }
+    public string   TituloNome       { get; set; } = "";
+    public string?  TituloOriginal   { get; set; }
+    public string   Tipo             { get; set; } = "Filme"; // Filme | Serie
+    public string?  Sinopse          { get; set; }
+    public short?   AnoLancamento    { get; set; }
+    public short?   DuracaoMin       { get; set; }
+    public byte?    Temporadas       { get; set; }
+    public string?  Poster           { get; set; }
+    public string?  Banner           { get; set; }
+    public string?  Trailer          { get; set; }
+    public string?  Idioma           { get; set; }
+    public string?  Pais             { get; set; }
+    public string?  ClassificacaoEtaria { get; set; }
+    public bool     EmDestaque       { get; set; }
+    public bool     Ativo            { get; set; } = true;
+    public DateTime CriadoEm        { get; set; }
+    public DateTime AtualizadoEm    { get; set; }
+
+    public ICollection<TituloGenero>  TituloGeneros  { get; set; } = [];
+    public ICollection<TituloPessoa>  TituloPessoas  { get; set; } = [];
+    public ICollection<TituloTag>     TituloTags     { get; set; } = [];
+    public ICollection<Avaliacao>     Avaliacoes     { get; set; } = [];
+}
+
+public class Genero
+{
+    public int    Id   { get; set; }
+    public string Nome { get; set; } = "";
+    public string Slug { get; set; } = "";
+    public ICollection<TituloGenero> TituloGeneros { get; set; } = [];
+}
+
+public class TituloGenero
+{
+    public int    TituloId { get; set; }
+    public int    GeneroId { get; set; }
+    public Titulo Titulo   { get; set; } = null!;
+    public Genero Genero   { get; set; } = null!;
+}
+
+public class Pessoa
+{
+    public int     Id            { get; set; }
+    public string  Nome          { get; set; } = "";
+    public string? Foto          { get; set; }
+    public string? Biografia     { get; set; }
+    public DateOnly? Nascimento  { get; set; }
+    public string? Nacionalidade { get; set; }
+    public ICollection<TituloPessoa> TituloPessoas { get; set; } = [];
+}
+
+public class TituloPessoa
+{
+    public int    TituloId   { get; set; }
+    public int    PessoaId   { get; set; }
+    public string Papel      { get; set; } = ""; // Diretor|Ator|Roteirista|Produtor
+    public string? Personagem { get; set; }
+    public byte   Ordem      { get; set; }
+    public Titulo Titulo     { get; set; } = null!;
+    public Pessoa Pessoa     { get; set; } = null!;
+}
+
+public class Tag
+{
+    public int    Id   { get; set; }
+    public string Nome { get; set; } = "";
+    public string Slug { get; set; } = "";
+    public ICollection<TituloTag> TituloTags { get; set; } = [];
+}
+
+public class TituloTag
+{
+    public int    TituloId { get; set; }
+    public int    TagId    { get; set; }
+    public Titulo Titulo   { get; set; } = null!;
+    public Tag    Tag      { get; set; } = null!;
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Models/Avaliacao.cs
+// ──────────────────────────────────────────────────────────────
+namespace Reevy.API.Models;
+
+public class Avaliacao
+{
+    public int      Id            { get; set; }
+    public Guid     UsuarioId     { get; set; }
+    public int      TituloId      { get; set; }
+    public decimal  Nota          { get; set; }
+    public string?  TituloResenha { get; set; }
+    public string?  Resenha       { get; set; }
+    public bool     Publica       { get; set; } = true;
+    public bool     Spoiler       { get; set; }
+    public DateTime CriadoEm     { get; set; }
+    public DateTime AtualizadoEm { get; set; }
+    public Usuario  Usuario       { get; set; } = null!;
+    public Titulo   Titulo        { get; set; } = null!;
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Models/Lista.cs
+// ──────────────────────────────────────────────────────────────
+namespace Reevy.API.Models;
+
+public class Lista
+{
+    public int      Id          { get; set; }
+    public Guid     UsuarioId   { get; set; }
+    public string   Nome        { get; set; } = "";
+    public string?  Descricao   { get; set; }
+    public bool     Publica     { get; set; } = true;
+    public DateTime CriadoEm   { get; set; }
+    public DateTime AtualizadoEm { get; set; }
+    public Usuario  Usuario     { get; set; } = null!;
+    public ICollection<ListaTitulo> ListaTitulos { get; set; } = [];
+}
+
+public class ListaTitulo
+{
+    public int      ListaId     { get; set; }
+    public int      TituloId    { get; set; }
+    public short    Ordem       { get; set; }
+    public DateTime AdicionadoEm { get; set; }
+    public Lista    Lista       { get; set; } = null!;
+    public Titulo   Titulo      { get; set; } = null!;
+}
+
+public class Favorito
+{
+    public Guid     UsuarioId    { get; set; }
+    public int      TituloId     { get; set; }
+    public DateTime AdicionadoEm { get; set; }
+    public Usuario  Usuario      { get; set; } = null!;
+    public Titulo   Titulo       { get; set; } = null!;
+}
+
+public class Assistido
+{
+    public Guid     UsuarioId   { get; set; }
+    public int      TituloId    { get; set; }
+    public DateTime AssistidoEm { get; set; }
+    public Usuario  Usuario     { get; set; } = null!;
+    public Titulo   Titulo      { get; set; } = null!;
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Data/ReevyDbContext.cs
+// ──────────────────────────────────────────────────────────────
+using Microsoft.EntityFrameworkCore;
+using Reevy.API.Models;
+
+namespace Reevy.API.Data;
+
+public class ReevyDbContext(DbContextOptions<ReevyDbContext> options) : DbContext(options)
+{
+    public DbSet<Usuario>      Usuarios      => Set<Usuario>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Titulo>       Titulos       => Set<Titulo>();
+    public DbSet<Genero>       Generos       => Set<Genero>();
+    public DbSet<TituloGenero> TituloGeneros => Set<TituloGenero>();
+    public DbSet<Pessoa>       Pessoas       => Set<Pessoa>();
+    public DbSet<TituloPessoa> TituloPessoas => Set<TituloPessoa>();
+    public DbSet<Tag>          Tags          => Set<Tag>();
+    public DbSet<TituloTag>    TituloTags    => Set<TituloTag>();
+    public DbSet<Avaliacao>    Avaliacoes    => Set<Avaliacao>();
+    public DbSet<Lista>        Listas        => Set<Lista>();
+    public DbSet<ListaTitulo>  ListaTitulos  => Set<ListaTitulo>();
+    public DbSet<Favorito>     Favoritos     => Set<Favorito>();
+    public DbSet<Assistido>    Assistidos    => Set<Assistido>();
+
+    protected override void OnModelCreating(ModelBuilder mb)
+    {
+        // ── Usuarios ──────────────────────────────────────────
+        mb.Entity<Usuario>(e => {
+            e.HasKey(u => u.Id);
+            e.Property(u => u.Id).HasDefaultValueSql("NEWSEQUENTIALID()");
+            e.HasIndex(u => u.Email).IsUnique();
+            e.Property(u => u.Nome).HasMaxLength(100).IsRequired();
+            e.Property(u => u.Email).HasMaxLength(200).IsRequired();
+            e.Property(u => u.CriadoEm).HasDefaultValueSql("SYSDATETIME()");
+            e.Property(u => u.AtualizadoEm).HasDefaultValueSql("SYSDATETIME()");
+        });
+
+        // ── RefreshTokens ─────────────────────────────────────
+        mb.Entity<RefreshToken>(e => {
+            e.HasKey(r => r.Id);
+            e.Property(r => r.Id).HasDefaultValueSql("NEWSEQUENTIALID()");
+            e.HasOne(r => r.Usuario).WithMany(u => u.RefreshTokens)
+             .HasForeignKey(r => r.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ── Titulos ───────────────────────────────────────────
+        mb.Entity<Titulo>(e => {
+            e.HasKey(t => t.Id);
+            e.Property(t => t.TituloNome).HasColumnName("Titulo").HasMaxLength(200).IsRequired();
+            e.Property(t => t.Tipo).HasMaxLength(10);
+            e.Property(t => t.CriadoEm).HasDefaultValueSql("SYSDATETIME()");
+            e.Property(t => t.AtualizadoEm).HasDefaultValueSql("SYSDATETIME()");
+        });
+
+        // ── TituloGenero (N:N) ────────────────────────────────
+        mb.Entity<TituloGenero>(e => {
+            e.HasKey(tg => new { tg.TituloId, tg.GeneroId });
+            e.HasOne(tg => tg.Titulo).WithMany(t => t.TituloGeneros)
+             .HasForeignKey(tg => tg.TituloId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(tg => tg.Genero).WithMany(g => g.TituloGeneros)
+             .HasForeignKey(tg => tg.GeneroId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ── TituloPessoa ──────────────────────────────────────
+        mb.Entity<TituloPessoa>(e => {
+            e.HasKey(tp => new { tp.TituloId, tp.PessoaId, tp.Papel });
+            e.HasOne(tp => tp.Titulo).WithMany(t => t.TituloPessoas)
+             .HasForeignKey(tp => tp.TituloId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(tp => tp.Pessoa).WithMany(p => p.TituloPessoas)
+             .HasForeignKey(tp => tp.PessoaId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ── TituloTag (N:N) ───────────────────────────────────
+        mb.Entity<TituloTag>(e => {
+            e.HasKey(tt => new { tt.TituloId, tt.TagId });
+            e.HasOne(tt => tt.Titulo).WithMany(t => t.TituloTags)
+             .HasForeignKey(tt => tt.TituloId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(tt => tt.Tag).WithMany(t => t.TituloTags)
+             .HasForeignKey(tt => tt.TagId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ── Avaliacao ─────────────────────────────────────────
+        mb.Entity<Avaliacao>(e => {
+            e.HasKey(a => a.Id);
+            e.HasIndex(a => new { a.UsuarioId, a.TituloId }).IsUnique();
+            e.Property(a => a.Nota).HasPrecision(2, 1);
+            e.HasOne(a => a.Usuario).WithMany(u => u.Avaliacoes)
+             .HasForeignKey(a => a.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(a => a.Titulo).WithMany(t => t.Avaliacoes)
+             .HasForeignKey(a => a.TituloId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ── Lista ─────────────────────────────────────────────
+        mb.Entity<Lista>(e => {
+            e.HasKey(l => l.Id);
+            e.HasOne(l => l.Usuario).WithMany(u => u.Listas)
+             .HasForeignKey(l => l.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        mb.Entity<ListaTitulo>(e => {
+            e.HasKey(lt => new { lt.ListaId, lt.TituloId });
+            e.Property(lt => lt.AdicionadoEm).HasDefaultValueSql("SYSDATETIME()");
+            e.HasOne(lt => lt.Lista).WithMany(l => l.ListaTitulos)
+             .HasForeignKey(lt => lt.ListaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(lt => lt.Titulo).WithMany()
+             .HasForeignKey(lt => lt.TituloId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ── Favorito ──────────────────────────────────────────
+        mb.Entity<Favorito>(e => {
+            e.HasKey(f => new { f.UsuarioId, f.TituloId });
+            e.HasOne(f => f.Usuario).WithMany(u => u.Favoritos)
+             .HasForeignKey(f => f.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(f => f.Titulo).WithMany()
+             .HasForeignKey(f => f.TituloId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ── Assistido ─────────────────────────────────────────
+        mb.Entity<Assistido>(e => {
+            e.HasKey(a => new { a.UsuarioId, a.TituloId });
+            e.HasOne(a => a.Usuario).WithMany(u => u.Assistidos)
+             .HasForeignKey(a => a.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(a => a.Titulo).WithMany()
+             .HasForeignKey(a => a.TituloId).OnDelete(DeleteBehavior.Cascade);
+        });
+    }
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: DTOs/Auth.cs
+// ──────────────────────────────────────────────────────────────
+namespace Reevy.API.DTOs;
+
+public record RegisterRequest(string Nome, string Email, string Senha);
+public record LoginRequest(string Email, string Senha);
+public record AuthResponse(string AccessToken, string RefreshToken, UsuarioResponse Usuario);
+public record RefreshRequest(string RefreshToken);
+
+public record UsuarioResponse(Guid Id, string Nome, string Email, string? Avatar, string? Bio);
+
+// ──────────────────────────────────────────────────────────────
+// FILE: DTOs/Titulo.cs
+// ──────────────────────────────────────────────────────────────
+namespace Reevy.API.DTOs;
+
+public record TituloRequest(
+    string   Titulo,
+    string?  TituloOriginal,
+    string   Tipo,
+    string?  Sinopse,
+    short?   AnoLancamento,
+    short?   DuracaoMin,
+    byte?    Temporadas,
+    string?  Poster,
+    string?  Banner,
+    string?  Trailer,
+    string?  Idioma,
+    string?  Pais,
+    string?  ClassificacaoEtaria,
+    bool     EmDestaque,
+    List<int> GeneroIds,
+    List<int> TagIds
+);
+
+public record TituloResponse(
+    int      Id,
+    string   Titulo,
+    string?  TituloOriginal,
+    string   Tipo,
+    string?  Sinopse,
+    short?   AnoLancamento,
+    short?   DuracaoMin,
+    byte?    Temporadas,
+    string?  Poster,
+    string?  Banner,
+    string?  Trailer,
+    string?  Idioma,
+    string?  Pais,
+    string?  ClassificacaoEtaria,
+    bool     EmDestaque,
+    double?  MediaNota,
+    int      TotalAvaliacoes,
+    List<GeneroResponse> Generos,
+    List<TagResponse>    Tags,
+    List<PessoaResponse> Elenco
+);
+
+public record GeneroResponse(int Id, string Nome, string Slug);
+public record TagResponse(int Id, string Nome, string Slug);
+public record PessoaResponse(int Id, string Nome, string? Foto, string Papel, string? Personagem);
+
+// ──────────────────────────────────────────────────────────────
+// FILE: DTOs/Avaliacao.cs
+// ──────────────────────────────────────────────────────────────
+namespace Reevy.API.DTOs;
+
+public record AvaliacaoRequest(
+    decimal Nota,
+    string? TituloResenha,
+    string? Resenha,
+    bool    Publica,
+    bool    Spoiler
+);
+
+public record AvaliacaoResponse(
+    int      Id,
+    decimal  Nota,
+    string?  TituloResenha,
+    string?  Resenha,
+    bool     Publica,
+    bool     Spoiler,
+    DateTime CriadoEm,
+    UsuarioResponse Usuario
+);
+
+// ──────────────────────────────────────────────────────────────
+// FILE: DTOs/Lista.cs
+// ──────────────────────────────────────────────────────────────
+namespace Reevy.API.DTOs;
+
+public record ListaRequest(string Nome, string? Descricao, bool Publica);
+public record ListaResponse(int Id, string Nome, string? Descricao, bool Publica,
+                            DateTime CriadoEm, int TotalTitulos);
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Helpers/JwtHelper.cs
+// ──────────────────────────────────────────────────────────────
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.IdentityModel.Tokens;
+using Reevy.API.Models;
+
+namespace Reevy.API.Helpers;
+
+public class JwtHelper(IConfiguration config)
+{
+    public string GenerateAccessToken(Usuario user)
+    {
+        var key   = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"]!));
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var expires = DateTime.UtcNow.AddMinutes(int.Parse(config["Jwt:ExpiresInMinutes"]!));
+
+        var claims = new[]
+        {
+            new Claim(JwtRegisteredClaimNames.Sub,   user.Id.ToString()),
+            new Claim(JwtRegisteredClaimNames.Email, user.Email),
+            new Claim(JwtRegisteredClaimNames.Name,  user.Nome),
+            new Claim(JwtRegisteredClaimNames.Jti,   Guid.NewGuid().ToString())
+        };
+
+        var token = new JwtSecurityToken(
+            issuer:   config["Jwt:Issuer"],
+            audience: config["Jwt:Audience"],
+            claims:   claims,
+            expires:  expires,
+            signingCredentials: creds
+        );
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    public string GenerateRefreshToken()
+    {
+        var bytes = new byte[64];
+        RandomNumberGenerator.Fill(bytes);
+        return Convert.ToBase64String(bytes);
+    }
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Services/AuthService.cs
+// ──────────────────────────────────────────────────────────────
+using Microsoft.EntityFrameworkCore;
+using Reevy.API.Data;
+using Reevy.API.DTOs;
+using Reevy.API.Helpers;
+using Reevy.API.Models;
+
+namespace Reevy.API.Services;
+
+public class AuthService(ReevyDbContext db, JwtHelper jwt, IConfiguration config)
+{
+    public async Task<AuthResponse> RegisterAsync(RegisterRequest req)
+    {
+        if (await db.Usuarios.AnyAsync(u => u.Email == req.Email))
+            throw new InvalidOperationException("E-mail já cadastrado.");
+
+        var user = new Usuario
+        {
+            Id        = Guid.NewGuid(),
+            Nome      = req.Nome,
+            Email     = req.Email,
+            SenhaHash = BCrypt.Net.BCrypt.HashPassword(req.Senha),
+            CriadoEm = DateTime.UtcNow,
+            AtualizadoEm = DateTime.UtcNow
+        };
+
+        db.Usuarios.Add(user);
+        await db.SaveChangesAsync();
+        return await BuildAuthResponse(user);
+    }
+
+    public async Task<AuthResponse> LoginAsync(LoginRequest req)
+    {
+        var user = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == req.Email && u.Ativo)
+            ?? throw new UnauthorizedAccessException("Credenciais inválidas.");
+
+        if (!BCrypt.Net.BCrypt.Verify(req.Senha, user.SenhaHash))
+            throw new UnauthorizedAccessException("Credenciais inválidas.");
+
+        return await BuildAuthResponse(user);
+    }
+
+    public async Task<AuthResponse> RefreshAsync(string refreshToken)
+    {
+        var token = await db.RefreshTokens
+            .Include(r => r.Usuario)
+            .FirstOrDefaultAsync(r => r.Token == refreshToken && !r.Revogado && r.Expiracao > DateTime.UtcNow)
+            ?? throw new UnauthorizedAccessException("Refresh token inválido.");
+
+        token.Revogado = true;
+        return await BuildAuthResponse(token.Usuario);
+    }
+
+    private async Task<AuthResponse> BuildAuthResponse(Usuario user)
+    {
+        var accessToken  = jwt.GenerateAccessToken(user);
+        var refreshToken = jwt.GenerateRefreshToken();
+        var days         = int.Parse(config["Jwt:RefreshExpiresInDays"]!);
+
+        db.RefreshTokens.Add(new RefreshToken
+        {
+            Id        = Guid.NewGuid(),
+            UsuarioId = user.Id,
+            Token     = refreshToken,
+            Expiracao = DateTime.UtcNow.AddDays(days),
+            CriadoEm = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+
+        return new AuthResponse(
+            accessToken, refreshToken,
+            new UsuarioResponse(user.Id, user.Nome, user.Email, user.Avatar, user.Bio)
+        );
+    }
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Services/TituloService.cs
+// ──────────────────────────────────────────────────────────────
+using Microsoft.EntityFrameworkCore;
+using Reevy.API.Data;
+using Reevy.API.DTOs;
+using Reevy.API.Models;
+
+namespace Reevy.API.Services;
+
+public class TituloService(ReevyDbContext db)
+{
+    // ── Listar / Buscar ───────────────────────────────────────
+    public async Task<(List<TituloResponse> Items, int Total)> ListarAsync(
+        string? busca, string? tipo, int? generoId, int pagina = 1, int porPagina = 20)
+    {
+        var q = db.Titulos
+            .Where(t => t.Ativo)
+            .Include(t => t.TituloGeneros).ThenInclude(tg => tg.Genero)
+            .Include(t => t.TituloTags).ThenInclude(tt => tt.Tag)
+            .Include(t => t.TituloPessoas).ThenInclude(tp => tp.Pessoa)
+            .Include(t => t.Avaliacoes)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(busca))
+            q = q.Where(t => t.TituloNome.Contains(busca) || (t.TituloOriginal != null && t.TituloOriginal.Contains(busca)));
+
+        if (!string.IsNullOrWhiteSpace(tipo))
+            q = q.Where(t => t.Tipo == tipo);
+
+        if (generoId.HasValue)
+            q = q.Where(t => t.TituloGeneros.Any(tg => tg.GeneroId == generoId));
+
+        var total = await q.CountAsync();
+        var items = await q
+            .OrderByDescending(t => t.EmDestaque)
+            .ThenByDescending(t => t.AnoLancamento)
+            .Skip((pagina - 1) * porPagina)
+            .Take(porPagina)
+            .Select(t => ToResponse(t))
+            .ToListAsync();
+
+        return (items, total);
+    }
+
+    public async Task<TituloResponse?> ObterAsync(int id) =>
+        await db.Titulos
+            .Where(t => t.Id == id && t.Ativo)
+            .Include(t => t.TituloGeneros).ThenInclude(tg => tg.Genero)
+            .Include(t => t.TituloTags).ThenInclude(tt => tt.Tag)
+            .Include(t => t.TituloPessoas).ThenInclude(tp => tp.Pessoa)
+            .Include(t => t.Avaliacoes)
+            .Select(t => ToResponse(t))
+            .FirstOrDefaultAsync();
+
+    public async Task<List<TituloResponse>> EmAlta(int top = 10) =>
+        await db.Titulos
+            .Where(t => t.Ativo)
+            .Include(t => t.Avaliacoes)
+            .Include(t => t.TituloGeneros).ThenInclude(tg => tg.Genero)
+            .Include(t => t.TituloTags).ThenInclude(tt => tt.Tag)
+            .Include(t => t.TituloPessoas).ThenInclude(tp => tp.Pessoa)
+            .OrderByDescending(t => t.Avaliacoes.Count)
+            .Take(top)
+            .Select(t => ToResponse(t))
+            .ToListAsync();
+
+    public async Task<List<TituloResponse>> EmDestaque() =>
+        await db.Titulos
+            .Where(t => t.Ativo && t.EmDestaque)
+            .Include(t => t.Avaliacoes)
+            .Include(t => t.TituloGeneros).ThenInclude(tg => tg.Genero)
+            .Include(t => t.TituloTags).ThenInclude(tt => tt.Tag)
+            .Include(t => t.TituloPessoas).ThenInclude(tp => tp.Pessoa)
+            .Select(t => ToResponse(t))
+            .ToListAsync();
+
+    // ── CRUD ──────────────────────────────────────────────────
+    public async Task<TituloResponse> CriarAsync(TituloRequest req)
+    {
+        var titulo = new Titulo
+        {
+            TituloNome       = req.Titulo,
+            TituloOriginal   = req.TituloOriginal,
+            Tipo             = req.Tipo,
+            Sinopse          = req.Sinopse,
+            AnoLancamento    = req.AnoLancamento,
+            DuracaoMin       = req.DuracaoMin,
+            Temporadas       = req.Temporadas,
+            Poster           = req.Poster,
+            Banner           = req.Banner,
+            Trailer          = req.Trailer,
+            Idioma           = req.Idioma,
+            Pais             = req.Pais,
+            ClassificacaoEtaria = req.ClassificacaoEtaria,
+            EmDestaque       = req.EmDestaque,
+            CriadoEm        = DateTime.UtcNow,
+            AtualizadoEm    = DateTime.UtcNow
+        };
+
+        titulo.TituloGeneros = req.GeneroIds.Select(gId => new TituloGenero { GeneroId = gId }).ToList();
+        titulo.TituloTags    = req.TagIds.Select(tId => new TituloTag { TagId = tId }).ToList();
+
+        db.Titulos.Add(titulo);
+        await db.SaveChangesAsync();
+        return (await ObterAsync(titulo.Id))!;
+    }
+
+    public async Task<TituloResponse?> AtualizarAsync(int id, TituloRequest req)
+    {
+        var titulo = await db.Titulos
+            .Include(t => t.TituloGeneros)
+            .Include(t => t.TituloTags)
+            .FirstOrDefaultAsync(t => t.Id == id);
+        if (titulo is null) return null;
+
+        titulo.TituloNome       = req.Titulo;
+        titulo.TituloOriginal   = req.TituloOriginal;
+        titulo.Tipo             = req.Tipo;
+        titulo.Sinopse          = req.Sinopse;
+        titulo.AnoLancamento    = req.AnoLancamento;
+        titulo.DuracaoMin       = req.DuracaoMin;
+        titulo.Temporadas       = req.Temporadas;
+        titulo.Poster           = req.Poster;
+        titulo.Banner           = req.Banner;
+        titulo.Trailer          = req.Trailer;
+        titulo.Idioma           = req.Idioma;
+        titulo.Pais             = req.Pais;
+        titulo.ClassificacaoEtaria = req.ClassificacaoEtaria;
+        titulo.EmDestaque       = req.EmDestaque;
+        titulo.AtualizadoEm    = DateTime.UtcNow;
+
+        titulo.TituloGeneros = req.GeneroIds.Select(gId => new TituloGenero { TituloId = id, GeneroId = gId }).ToList();
+        titulo.TituloTags    = req.TagIds.Select(tId => new TituloTag { TituloId = id, TagId = tId }).ToList();
+
+        await db.SaveChangesAsync();
+        return await ObterAsync(id);
+    }
+
+    public async Task<bool> RemoverAsync(int id)
+    {
+        var titulo = await db.Titulos.FindAsync(id);
+        if (titulo is null) return false;
+        titulo.Ativo = false;
+        await db.SaveChangesAsync();
+        return true;
+    }
+
+    // ── Projeção ──────────────────────────────────────────────
+    private static TituloResponse ToResponse(Titulo t) => new(
+        t.Id, t.TituloNome, t.TituloOriginal, t.Tipo, t.Sinopse,
+        t.AnoLancamento, t.DuracaoMin, t.Temporadas,
+        t.Poster, t.Banner, t.Trailer, t.Idioma, t.Pais, t.ClassificacaoEtaria,
+        t.EmDestaque,
+        t.Avaliacoes.Any() ? (double?)t.Avaliacoes.Average(a => (double)a.Nota) : null,
+        t.Avaliacoes.Count,
+        t.TituloGeneros.Select(tg => new GeneroResponse(tg.Genero.Id, tg.Genero.Nome, tg.Genero.Slug)).ToList(),
+        t.TituloTags.Select(tt => new TagResponse(tt.Tag.Id, tt.Tag.Nome, tt.Tag.Slug)).ToList(),
+        t.TituloPessoas.Select(tp => new PessoaResponse(tp.Pessoa.Id, tp.Pessoa.Nome, tp.Pessoa.Foto, tp.Papel, tp.Personagem)).ToList()
+    );
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Services/AvaliacaoService.cs
+// ──────────────────────────────────────────────────────────────
+using Microsoft.EntityFrameworkCore;
+using Reevy.API.Data;
+using Reevy.API.DTOs;
+using Reevy.API.Models;
+
+namespace Reevy.API.Services;
+
+public class AvaliacaoService(ReevyDbContext db)
+{
+    public async Task<AvaliacaoResponse> SalvarAsync(Guid usuarioId, int tituloId, AvaliacaoRequest req)
+    {
+        var av = await db.Avaliacoes
+            .FirstOrDefaultAsync(a => a.UsuarioId == usuarioId && a.TituloId == tituloId);
+
+        if (av is null)
+        {
+            av = new Avaliacao { UsuarioId = usuarioId, TituloId = tituloId, CriadoEm = DateTime.UtcNow };
+            db.Avaliacoes.Add(av);
+        }
+
+        av.Nota          = req.Nota;
+        av.TituloResenha = req.TituloResenha;
+        av.Resenha       = req.Resenha;
+        av.Publica       = req.Publica;
+        av.Spoiler       = req.Spoiler;
+        av.AtualizadoEm = DateTime.UtcNow;
+
+        await db.SaveChangesAsync();
+        return await ToResponse(av.Id);
+    }
+
+    public async Task<List<AvaliacaoResponse>> ListarPorTituloAsync(int tituloId) =>
+        await db.Avaliacoes
+            .Where(a => a.TituloId == tituloId && a.Publica)
+            .Include(a => a.Usuario)
+            .OrderByDescending(a => a.CriadoEm)
+            .Select(a => MapResponse(a))
+            .ToListAsync();
+
+    public async Task<bool> RemoverAsync(Guid usuarioId, int tituloId)
+    {
+        var av = await db.Avaliacoes.FirstOrDefaultAsync(a => a.UsuarioId == usuarioId && a.TituloId == tituloId);
+        if (av is null) return false;
+        db.Avaliacoes.Remove(av);
+        await db.SaveChangesAsync();
+        return true;
+    }
+
+    private async Task<AvaliacaoResponse> ToResponse(int id)
+    {
+        var av = await db.Avaliacoes.Include(a => a.Usuario).FirstAsync(a => a.Id == id);
+        return MapResponse(av);
+    }
+
+    private static AvaliacaoResponse MapResponse(Avaliacao a) => new(
+        a.Id, a.Nota, a.TituloResenha, a.Resenha, a.Publica, a.Spoiler, a.CriadoEm,
+        new UsuarioResponse(a.Usuario.Id, a.Usuario.Nome, a.Usuario.Email, a.Usuario.Avatar, a.Usuario.Bio)
+    );
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Services/ListaService.cs
+// ──────────────────────────────────────────────────────────────
+using Microsoft.EntityFrameworkCore;
+using Reevy.API.Data;
+using Reevy.API.DTOs;
+using Reevy.API.Models;
+
+namespace Reevy.API.Services;
+
+public class ListaService(ReevyDbContext db)
+{
+    public async Task<List<ListaResponse>> MinhasListasAsync(Guid usuarioId) =>
+        await db.Listas
+            .Where(l => l.UsuarioId == usuarioId)
+            .Select(l => new ListaResponse(l.Id, l.Nome, l.Descricao, l.Publica, l.CriadoEm, l.ListaTitulos.Count))
+            .ToListAsync();
+
+    public async Task<ListaResponse> CriarAsync(Guid usuarioId, ListaRequest req)
+    {
+        var lista = new Lista
+        {
+            UsuarioId = usuarioId, Nome = req.Nome, Descricao = req.Descricao,
+            Publica = req.Publica, CriadoEm = DateTime.UtcNow, AtualizadoEm = DateTime.UtcNow
+        };
+        db.Listas.Add(lista);
+        await db.SaveChangesAsync();
+        return new ListaResponse(lista.Id, lista.Nome, lista.Descricao, lista.Publica, lista.CriadoEm, 0);
+    }
+
+    public async Task<bool> AdicionarTituloAsync(Guid usuarioId, int listaId, int tituloId)
+    {
+        if (!await db.Listas.AnyAsync(l => l.Id == listaId && l.UsuarioId == usuarioId)) return false;
+        if (await db.ListaTitulos.AnyAsync(lt => lt.ListaId == listaId && lt.TituloId == tituloId)) return true;
+        db.ListaTitulos.Add(new ListaTitulo { ListaId = listaId, TituloId = tituloId, AdicionadoEm = DateTime.UtcNow });
+        await db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> RemoverTituloAsync(Guid usuarioId, int listaId, int tituloId)
+    {
+        var lt = await db.ListaTitulos
+            .Include(l => l.Lista)
+            .FirstOrDefaultAsync(l => l.ListaId == listaId && l.TituloId == tituloId && l.Lista.UsuarioId == usuarioId);
+        if (lt is null) return false;
+        db.ListaTitulos.Remove(lt);
+        await db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeletarListaAsync(Guid usuarioId, int listaId)
+    {
+        var lista = await db.Listas.FirstOrDefaultAsync(l => l.Id == listaId && l.UsuarioId == usuarioId);
+        if (lista is null) return false;
+        db.Listas.Remove(lista);
+        await db.SaveChangesAsync();
+        return true;
+    }
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Controllers/AuthController.cs
+// ──────────────────────────────────────────────────────────────
+using Microsoft.AspNetCore.Mvc;
+using Reevy.API.DTOs;
+using Reevy.API.Services;
+
+namespace Reevy.API.Controllers;
+
+[ApiController]
+[Route("api/auth")]
+public class AuthController(AuthService authSvc) : ControllerBase
+{
+    [HttpPost("register")]
+    public async Task<IActionResult> Register(RegisterRequest req)
+    {
+        try   { return Ok(await authSvc.RegisterAsync(req)); }
+        catch (InvalidOperationException ex) { return Conflict(new { ex.Message }); }
+    }
+
+    [HttpPost("login")]
+    public async Task<IActionResult> Login(LoginRequest req)
+    {
+        try   { return Ok(await authSvc.LoginAsync(req)); }
+        catch (UnauthorizedAccessException) { return Unauthorized(new { Message = "Credenciais inválidas." }); }
+    }
+
+    [HttpPost("refresh")]
+    public async Task<IActionResult> Refresh(RefreshRequest req)
+    {
+        try   { return Ok(await authSvc.RefreshAsync(req.RefreshToken)); }
+        catch (UnauthorizedAccessException) { return Unauthorized(); }
+    }
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Controllers/TitulosController.cs
+// ──────────────────────────────────────────────────────────────
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Reevy.API.DTOs;
+using Reevy.API.Services;
+
+namespace Reevy.API.Controllers;
+
+[ApiController]
+[Route("api/titulos")]
+public class TitulosController(TituloService svc) : ControllerBase
+{
+    [HttpGet]
+    public async Task<IActionResult> Listar(
+        [FromQuery] string? busca,
+        [FromQuery] string? tipo,
+        [FromQuery] int? generoId,
+        [FromQuery] int pagina = 1,
+        [FromQuery] int porPagina = 20)
+    {
+        var (items, total) = await svc.ListarAsync(busca, tipo, generoId, pagina, porPagina);
+        return Ok(new { items, total, pagina, porPagina });
+    }
+
+    [HttpGet("destaque")]
+    public async Task<IActionResult> EmDestaque() => Ok(await svc.EmDestaque());
+
+    [HttpGet("em-alta")]
+    public async Task<IActionResult> EmAlta([FromQuery] int top = 10) => Ok(await svc.EmAlta(top));
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Obter(int id)
+    {
+        var t = await svc.ObterAsync(id);
+        return t is null ? NotFound() : Ok(t);
+    }
+
+    [Authorize]
+    [HttpPost]
+    public async Task<IActionResult> Criar(TituloRequest req) =>
+        CreatedAtAction(nameof(Obter), new { id = 0 }, await svc.CriarAsync(req));
+
+    [Authorize]
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Atualizar(int id, TituloRequest req)
+    {
+        var t = await svc.AtualizarAsync(id, req);
+        return t is null ? NotFound() : Ok(t);
+    }
+
+    [Authorize]
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Remover(int id) =>
+        await svc.RemoverAsync(id) ? NoContent() : NotFound();
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Controllers/AvaliacoesController.cs
+// ──────────────────────────────────────────────────────────────
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Reevy.API.DTOs;
+using Reevy.API.Services;
+
+namespace Reevy.API.Controllers;
+
+[ApiController]
+[Route("api/titulos/{tituloId:int}/avaliacoes")]
+public class AvaliacoesController(AvaliacaoService svc) : ControllerBase
+{
+    [HttpGet]
+    public async Task<IActionResult> Listar(int tituloId) =>
+        Ok(await svc.ListarPorTituloAsync(tituloId));
+
+    [Authorize]
+    [HttpPost]
+    public async Task<IActionResult> Salvar(int tituloId, AvaliacaoRequest req)
+    {
+        var uid = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        return Ok(await svc.SalvarAsync(uid, tituloId, req));
+    }
+
+    [Authorize]
+    [HttpDelete]
+    public async Task<IActionResult> Remover(int tituloId)
+    {
+        var uid = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        return await svc.RemoverAsync(uid, tituloId) ? NoContent() : NotFound();
+    }
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Controllers/ListasController.cs
+// ──────────────────────────────────────────────────────────────
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Reevy.API.DTOs;
+using Reevy.API.Services;
+
+namespace Reevy.API.Controllers;
+
+[Authorize]
+[ApiController]
+[Route("api/listas")]
+public class ListasController(ListaService svc) : ControllerBase
+{
+    private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    [HttpGet]
+    public async Task<IActionResult> MinhasListas() => Ok(await svc.MinhasListasAsync(UserId));
+
+    [HttpPost]
+    public async Task<IActionResult> Criar(ListaRequest req) => Ok(await svc.CriarAsync(UserId, req));
+
+    [HttpPost("{listaId:int}/titulos/{tituloId:int}")]
+    public async Task<IActionResult> AdicionarTitulo(int listaId, int tituloId) =>
+        await svc.AdicionarTituloAsync(UserId, listaId, tituloId) ? Ok() : Forbid();
+
+    [HttpDelete("{listaId:int}/titulos/{tituloId:int}")]
+    public async Task<IActionResult> RemoverTitulo(int listaId, int tituloId) =>
+        await svc.RemoverTituloAsync(UserId, listaId, tituloId) ? NoContent() : NotFound();
+
+    [HttpDelete("{listaId:int}")]
+    public async Task<IActionResult> DeletarLista(int listaId) =>
+        await svc.DeletarListaAsync(UserId, listaId) ? NoContent() : NotFound();
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE: Program.cs
+// ──────────────────────────────────────────────────────────────
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using Reevy.API.Data;
+using Reevy.API.Helpers;
+using Reevy.API.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ── Entity Framework ──────────────────────────────────────────
+builder.Services.AddDbContext<ReevyDbContext>(opt =>
+    opt.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
+
+// ── JWT Auth ──────────────────────────────────────────────────
+var jwtKey = builder.Configuration["Jwt:Key"]!;
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(opt => {
+        opt.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer           = true,
+            ValidateAudience         = true,
+            ValidateLifetime         = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer   = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+// ── CORS ──────────────────────────────────────────────────────
+builder.Services.AddCors(opt =>
+    opt.AddDefaultPolicy(p =>
+        p.WithOrigins(builder.Configuration.GetSection("AllowedOrigins").Get<string[]>()!)
+         .AllowAnyHeader().AllowAnyMethod()));
+
+// ── DI ───────────────────────────────────────────────────────
+builder.Services.AddScoped<JwtHelper>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<TituloService>();
+builder.Services.AddScoped<AvaliacaoService>();
+builder.Services.AddScoped<ListaService>();
+
+// ── Swagger ───────────────────────────────────────────────────
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c => {
+    c.SwaggerDoc("v1", new OpenApiInfo { Title = "Reevy API", Version = "v1" });
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme {
+        In = ParameterLocation.Header,
+        Description = "JWT Bearer token",
+        Name = "Authorization", Type = SecuritySchemeType.Http, Scheme = "bearer"
+    });
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement {{
+        new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }},
+        Array.Empty<string>()
+    }});
+});
+
+var app = builder.Build();
+
+// ── Middleware ────────────────────────────────────────────────
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+
+// ── Auto-migration ────────────────────────────────────────────
+using (var scope = app.Services.CreateScope())
+{
+    var ctx = scope.ServiceProvider.GetRequiredService<ReevyDbContext>();
+    ctx.Database.Migrate();
+}
+
+app.Run();
+
+// ──────────────────────────────────────────────────────────────
+// PACKAGES necessários (csproj):
+//
+//  dotnet add package Microsoft.EntityFrameworkCore.SqlServer
+//  dotnet add package Microsoft.EntityFrameworkCore.Design
+//  dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer
+//  dotnet add package BCrypt.Net-Next
+//  dotnet add package Swashbuckle.AspNetCore
+//
+// Para gerar migrations:
+//  dotnet ef migrations add InitialCreate
+//  dotnet ef database update
+// ──────────────────────────────────────────────────────────────

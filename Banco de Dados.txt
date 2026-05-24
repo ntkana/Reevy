@@ -1,0 +1,290 @@
+-- ============================================================
+--  REEVY — SQL Server Schema
+--  Modelagem Física — todas as tabelas, PKs, FKs, índices
+-- ============================================================
+
+CREATE DATABASE Reevy;
+GO
+USE Reevy;
+GO
+
+-- ────────────────────────────────────────────────────────────
+-- 1. USUÁRIOS
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE Usuarios (
+    Id            UNIQUEIDENTIFIER  NOT NULL DEFAULT NEWSEQUENTIALID(),
+    Nome          NVARCHAR(100)     NOT NULL,
+    Email         NVARCHAR(200)     NOT NULL,
+    SenhaHash     NVARCHAR(512)     NOT NULL,   -- BCrypt hash
+    Avatar        NVARCHAR(500)     NULL,
+    Bio           NVARCHAR(500)     NULL,
+    Ativo         BIT               NOT NULL DEFAULT 1,
+    CriadoEm     DATETIME2         NOT NULL DEFAULT SYSDATETIME(),
+    AtualizadoEm DATETIME2         NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT PK_Usuarios PRIMARY KEY (Id),
+    CONSTRAINT UQ_Usuarios_Email UNIQUE (Email)
+);
+
+-- ────────────────────────────────────────────────────────────
+-- 2. REFRESH TOKENS (autenticação JWT)
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE RefreshTokens (
+    Id          UNIQUEIDENTIFIER NOT NULL DEFAULT NEWSEQUENTIALID(),
+    UsuarioId   UNIQUEIDENTIFIER NOT NULL,
+    Token       NVARCHAR(512)    NOT NULL,
+    Expiracao   DATETIME2        NOT NULL,
+    Revogado    BIT              NOT NULL DEFAULT 0,
+    CriadoEm   DATETIME2        NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT PK_RefreshTokens PRIMARY KEY (Id),
+    CONSTRAINT FK_RefreshTokens_Usuarios
+        FOREIGN KEY (UsuarioId) REFERENCES Usuarios(Id) ON DELETE CASCADE
+);
+
+-- ────────────────────────────────────────────────────────────
+-- 3. GÊNEROS
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE Generos (
+    Id    INT           NOT NULL IDENTITY(1,1),
+    Nome  NVARCHAR(80)  NOT NULL,
+    Slug  NVARCHAR(80)  NOT NULL,
+    CONSTRAINT PK_Generos PRIMARY KEY (Id),
+    CONSTRAINT UQ_Generos_Slug UNIQUE (Slug)
+);
+
+-- ────────────────────────────────────────────────────────────
+-- 4. PESSOAS (diretores, atores, roteiristas)
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE Pessoas (
+    Id           INT            NOT NULL IDENTITY(1,1),
+    Nome         NVARCHAR(150)  NOT NULL,
+    Foto         NVARCHAR(500)  NULL,
+    Biografia    NVARCHAR(2000) NULL,
+    Nascimento   DATE           NULL,
+    Nacionalidade NVARCHAR(80)  NULL,
+    CONSTRAINT PK_Pessoas PRIMARY KEY (Id)
+);
+
+-- ────────────────────────────────────────────────────────────
+-- 5. TÍTULOS (filmes e séries unificados)
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE Titulos (
+    Id              INT             NOT NULL IDENTITY(1,1),
+    Titulo          NVARCHAR(200)   NOT NULL,
+    TituloOriginal  NVARCHAR(200)   NULL,
+    Tipo            NVARCHAR(10)    NOT NULL CHECK (Tipo IN ('Filme','Serie')),
+    Sinopse         NVARCHAR(2000)  NULL,
+    AnoLancamento   SMALLINT        NULL,
+    DuracaoMin      SMALLINT        NULL,       -- minutos (filmes)
+    Temporadas      TINYINT         NULL,       -- séries
+    Poster          NVARCHAR(500)   NULL,
+    Banner          NVARCHAR(500)   NULL,
+    Trailer         NVARCHAR(500)   NULL,
+    Idioma          NVARCHAR(50)    NULL,
+    Pais            NVARCHAR(100)   NULL,
+    ClassificacaoEtaria NVARCHAR(10) NULL,
+    EmDestaque      BIT             NOT NULL DEFAULT 0,
+    Ativo           BIT             NOT NULL DEFAULT 1,
+    CriadoEm       DATETIME2       NOT NULL DEFAULT SYSDATETIME(),
+    AtualizadoEm   DATETIME2       NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT PK_Titulos PRIMARY KEY (Id)
+);
+
+-- ────────────────────────────────────────────────────────────
+-- 6. TÍTULO × GÊNERO  (N:N)
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE TituloGeneros (
+    TituloId  INT NOT NULL,
+    GeneroId  INT NOT NULL,
+    CONSTRAINT PK_TituloGeneros PRIMARY KEY (TituloId, GeneroId),
+    CONSTRAINT FK_TituloGeneros_Titulos
+        FOREIGN KEY (TituloId) REFERENCES Titulos(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_TituloGeneros_Generos
+        FOREIGN KEY (GeneroId) REFERENCES Generos(Id)
+);
+
+-- ────────────────────────────────────────────────────────────
+-- 7. TÍTULO × PESSOA  (elenco / equipe)
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE TituloPessoas (
+    TituloId  INT            NOT NULL,
+    PessoaId  INT            NOT NULL,
+    Papel     NVARCHAR(20)   NOT NULL CHECK (Papel IN ('Diretor','Ator','Roteirista','Produtor')),
+    Personagem NVARCHAR(150) NULL,   -- nome do personagem (atores)
+    Ordem     TINYINT        NOT NULL DEFAULT 0,
+    CONSTRAINT PK_TituloPessoas PRIMARY KEY (TituloId, PessoaId, Papel),
+    CONSTRAINT FK_TituloPessoas_Titulos
+        FOREIGN KEY (TituloId) REFERENCES Titulos(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_TituloPessoas_Pessoas
+        FOREIGN KEY (PessoaId) REFERENCES Pessoas(Id)
+);
+
+-- ────────────────────────────────────────────────────────────
+-- 8. AVALIAÇÕES
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE Avaliacoes (
+    Id            INT              NOT NULL IDENTITY(1,1),
+    UsuarioId     UNIQUEIDENTIFIER NOT NULL,
+    TituloId      INT              NOT NULL,
+    Nota          DECIMAL(2,1)     NOT NULL CHECK (Nota BETWEEN 0.5 AND 5.0),
+    TituloResenha NVARCHAR(200)    NULL,
+    Resenha       NVARCHAR(3000)   NULL,
+    Publica       BIT              NOT NULL DEFAULT 1,
+    Spoiler       BIT              NOT NULL DEFAULT 0,
+    CriadoEm     DATETIME2        NOT NULL DEFAULT SYSDATETIME(),
+    AtualizadoEm DATETIME2        NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT PK_Avaliacoes PRIMARY KEY (Id),
+    CONSTRAINT UQ_Avaliacoes_UsuarioTitulo UNIQUE (UsuarioId, TituloId),
+    CONSTRAINT FK_Avaliacoes_Usuarios
+        FOREIGN KEY (UsuarioId) REFERENCES Usuarios(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_Avaliacoes_Titulos
+        FOREIGN KEY (TituloId)  REFERENCES Titulos(Id)  ON DELETE CASCADE
+);
+
+-- ────────────────────────────────────────────────────────────
+-- 9. LISTAS PERSONALIZADAS
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE Listas (
+    Id          INT              NOT NULL IDENTITY(1,1),
+    UsuarioId   UNIQUEIDENTIFIER NOT NULL,
+    Nome        NVARCHAR(150)    NOT NULL,
+    Descricao   NVARCHAR(500)    NULL,
+    Publica     BIT              NOT NULL DEFAULT 1,
+    CriadoEm   DATETIME2        NOT NULL DEFAULT SYSDATETIME(),
+    AtualizadoEm DATETIME2      NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT PK_Listas PRIMARY KEY (Id),
+    CONSTRAINT FK_Listas_Usuarios
+        FOREIGN KEY (UsuarioId) REFERENCES Usuarios(Id) ON DELETE CASCADE
+);
+
+-- ────────────────────────────────────────────────────────────
+-- 10. LISTA × TÍTULO  (N:N)
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE ListaTitulos (
+    ListaId   INT NOT NULL,
+    TituloId  INT NOT NULL,
+    Ordem     SMALLINT NOT NULL DEFAULT 0,
+    AdicionadoEm DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT PK_ListaTitulos PRIMARY KEY (ListaId, TituloId),
+    CONSTRAINT FK_ListaTitulos_Listas
+        FOREIGN KEY (ListaId)  REFERENCES Listas(Id)  ON DELETE CASCADE,
+    CONSTRAINT FK_ListaTitulos_Titulos
+        FOREIGN KEY (TituloId) REFERENCES Titulos(Id) ON DELETE CASCADE
+);
+
+-- ────────────────────────────────────────────────────────────
+-- 11. FAVORITOS
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE Favoritos (
+    UsuarioId   UNIQUEIDENTIFIER NOT NULL,
+    TituloId    INT              NOT NULL,
+    AdicionadoEm DATETIME2      NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT PK_Favoritos PRIMARY KEY (UsuarioId, TituloId),
+    CONSTRAINT FK_Favoritos_Usuarios
+        FOREIGN KEY (UsuarioId) REFERENCES Usuarios(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_Favoritos_Titulos
+        FOREIGN KEY (TituloId)  REFERENCES Titulos(Id)  ON DELETE CASCADE
+);
+
+-- ────────────────────────────────────────────────────────────
+-- 12. ASSISTIDOS (histórico)
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE Assistidos (
+    UsuarioId   UNIQUEIDENTIFIER NOT NULL,
+    TituloId    INT              NOT NULL,
+    AssistidoEm DATETIME2       NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT PK_Assistidos PRIMARY KEY (UsuarioId, TituloId),
+    CONSTRAINT FK_Assistidos_Usuarios
+        FOREIGN KEY (UsuarioId) REFERENCES Usuarios(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_Assistidos_Titulos
+        FOREIGN KEY (TituloId)  REFERENCES Titulos(Id)  ON DELETE CASCADE
+);
+
+-- ────────────────────────────────────────────────────────────
+-- 13. TAGS
+-- ────────────────────────────────────────────────────────────
+CREATE TABLE Tags (
+    Id    INT          NOT NULL IDENTITY(1,1),
+    Nome  NVARCHAR(80) NOT NULL,
+    Slug  NVARCHAR(80) NOT NULL,
+    CONSTRAINT PK_Tags PRIMARY KEY (Id),
+    CONSTRAINT UQ_Tags_Slug UNIQUE (Slug)
+);
+
+CREATE TABLE TituloTags (
+    TituloId INT NOT NULL,
+    TagId    INT NOT NULL,
+    CONSTRAINT PK_TituloTags PRIMARY KEY (TituloId, TagId),
+    CONSTRAINT FK_TituloTags_Titulos
+        FOREIGN KEY (TituloId) REFERENCES Titulos(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_TituloTags_Tags
+        FOREIGN KEY (TagId) REFERENCES Tags(Id)
+);
+
+-- ────────────────────────────────────────────────────────────
+-- ÍNDICES DE PERFORMANCE
+-- ────────────────────────────────────────────────────────────
+CREATE INDEX IX_Titulos_Tipo        ON Titulos(Tipo);
+CREATE INDEX IX_Titulos_AnoLanc     ON Titulos(AnoLancamento);
+CREATE INDEX IX_Titulos_EmDestaque  ON Titulos(EmDestaque) WHERE EmDestaque = 1;
+CREATE INDEX IX_Avaliacoes_TituloId ON Avaliacoes(TituloId);
+CREATE INDEX IX_Avaliacoes_UsuarioId ON Avaliacoes(UsuarioId);
+CREATE INDEX IX_Listas_UsuarioId    ON Listas(UsuarioId);
+
+-- ────────────────────────────────────────────────────────────
+-- VIEW: média de avaliações por título
+-- ────────────────────────────────────────────────────────────
+CREATE OR ALTER VIEW vw_MediaAvaliacoes AS
+SELECT
+    TituloId,
+    COUNT(*)            AS TotalAvaliacoes,
+    AVG(CAST(Nota AS FLOAT)) AS MediaNota
+FROM Avaliacoes
+GROUP BY TituloId;
+GO
+
+-- ────────────────────────────────────────────────────────────
+-- SEED — Gêneros
+-- ────────────────────────────────────────────────────────────
+INSERT INTO Generos (Nome, Slug) VALUES
+('Ação',             'acao'),
+('Drama',            'drama'),
+('Comédia',          'comedia'),
+('Suspense',         'suspense'),
+('Terror',           'terror'),
+('Romance',          'romance'),
+('Ficção Científica','ficcao-cientifica'),
+('Animação',         'animacao'),
+('Aventura',         'aventura'),
+('Documentário',     'documentario'),
+('Psicológico',      'psicologico'),
+('Thriller',         'thriller');
+GO
+
+-- ────────────────────────────────────────────────────────────
+-- SEED — Tags
+-- ────────────────────────────────────────────────────────────
+INSERT INTO Tags (Nome, Slug) VALUES
+('Isolamento',   'isolamento'),
+('Mar',          'mar'),
+('Loucura',      'loucura'),
+('Clássico Cult','classico-cult'),
+('Atmosférico',  'atmosferico');
+GO
+
+-- ────────────────────────────────────────────────────────────
+-- SEED — Título de exemplo (O Farol)
+-- ────────────────────────────────────────────────────────────
+INSERT INTO Titulos (Titulo, TituloOriginal, Tipo, Sinopse, AnoLancamento, DuracaoMin,
+                     Idioma, Pais, ClassificacaoEtaria, EmDestaque)
+VALUES (
+    'O Farol', 'The Lighthouse', 'Filme',
+    'Uma viagem ao fim da mente, conectando delírio e isolamento em uma atmosfera densa e perturbadora.',
+    2019, 109, 'Inglês', 'Estados Unidos, Canadá', '16+', 1
+);
+
+DECLARE @TituloId INT = SCOPE_IDENTITY();
+INSERT INTO TituloGeneros(TituloId, GeneroId)
+    SELECT @TituloId, Id FROM Generos WHERE Slug IN ('drama','suspense','psicologico');
+INSERT INTO TituloTags(TituloId, TagId)
+    SELECT @TituloId, Id FROM Tags;
+GO

@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reevy</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & BASE ────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0f0f0f;
+  --bg2:       #181818;
+  --bg3:       #222222;
+  --bg4:       #2c2c2c;
+  --accent:    #ED0E55;
+  --accent2:   #b80a42;
+  --text:      #f1f1f1;
+  --text2:     #aaaaaa;
+  --text3:     #666666;
+  --border:    #2a2a2a;
+  --star:      #ED0E55;
+  --sidebar-w: 190px;
+  --right-w:   260px;
+  --nav-h:     60px;
+  --radius:    8px;
+  --shadow:    0 4px 24px rgba(0,0,0,.5);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+a { text-decoration: none; color: inherit; }
+button { font-family: inherit; cursor: pointer; border: none; }
+img { display: block; max-width: 100%; }
+
+/* ── SCROLLBAR ───────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+
+/* ════════════════════════════════════════════════════════════
+   NAVBAR
+════════════════════════════════════════════════════════════ */
+.navbar {
+  position: sticky; top: 0; z-index: 200;
+  height: var(--nav-h);
+  background: rgba(15,15,15,.96);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 24px; gap: 20px;
+}
+
+.nav-logo {
+  font-size: 26px; font-weight: 800;
+  letter-spacing: -1px; color: var(--text);
+  flex-shrink: 0;
+}
+
+.nav-search {
+  flex: 1; max-width: 340px;
+  position: relative;
+}
+.nav-search input {
+  width: 100%; background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  color: var(--text); font-size: 13px; font-family: inherit;
+  padding: 8px 16px 8px 40px;
+  transition: border-color .2s;
+}
+.nav-search input::placeholder { color: var(--text3); }
+.nav-search input:focus { outline: none; border-color: var(--accent); }
+.nav-search svg {
+  position: absolute; left: 14px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--text3); pointer-events: none;
+}
+
+.nav-links {
+  display: flex; align-items: center; gap: 2px;
+  margin: 0 8px;
+}
+.nav-link {
+  padding: 6px 12px; border-radius: 6px;
+  font-size: 14px; font-weight: 500; color: var(--text2);
+  transition: .15s; white-space: nowrap;
+  display: flex; align-items: center; gap: 4px;
+}
+.nav-link:hover { color: var(--text); background: var(--bg3); }
+.nav-link.active { color: var(--text); }
+.nav-link.active::after {
+  content: ''; display: block;
+  width: 4px; height: 4px; border-radius: 50%;
+  background: var(--accent);
+  position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%);
+}
+.nav-link { position: relative; }
+
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+.btn-add {
+  display: flex; align-items: center; gap: 6px;
+  background: transparent; border: 1.5px solid var(--accent);
+  color: var(--accent); padding: 7px 16px; border-radius: 22px;
+  font-size: 13px; font-weight: 600; transition: .15s;
+}
+.btn-add:hover { background: var(--accent); color: #fff; }
+
+.user-btn {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 22px; padding: 5px 12px 5px 6px;
+  color: var(--text2); font-size: 13px; font-weight: 500;
+  transition: .15s; position: relative;
+}
+.user-btn:hover { border-color: var(--accent); color: var(--text); }
+.user-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  object-fit: cover; background: var(--bg4);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #fff;
+  background: var(--accent);
+}
+
+/* DROPDOWN */
+.dropdown { position: relative; }
+.dropdown-menu {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); min-width: 200px;
+  box-shadow: var(--shadow); z-index: 300;
+  display: none; overflow: hidden;
+}
+.dropdown-menu.open { display: block; }
+.dropdown-header {
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.dropdown-avatar-lg {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--accent); display: flex; align-items: center;
+  justify-content: center; font-size: 15px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.dropdown-name { font-size: 13px; font-weight: 600; }
+.dropdown-email { font-size: 11px; color: var(--text3); }
+.dropdown-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px; color: var(--text2); font-size: 13px;
+  transition: .15s; background: none; width: 100%; text-align: left;
+}
+.dropdown-item:hover { background: var(--bg3); color: var(--text); }
+.dropdown-item.danger { color: #ff4466; }
+.dropdown-item.danger:hover { background: rgba(255,68,102,.1); }
+.dropdown-divider { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+
+/* ════════════════════════════════════════════════════════════
+   LAYOUT
+════════════════════════════════════════════════════════════ */
+.layout {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr var(--right-w);
+  min-height: calc(100vh - var(--nav-h));
+}
+
+/* ── LEFT SIDEBAR ────────────────────────────────────────── */
+.sidebar {
+  background: var(--bg2); border-right: 1px solid var(--border);
+  padding: 20px 0;
+  position: sticky; top: var(--nav-h);
+  height: calc(100vh - var(--nav-h));
+  overflow-y: auto;
+}
+.sidebar-group { margin-bottom: 6px; }
+.sidebar-label {
+  font-size: 10px; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 1.2px;
+  padding: 8px 20px 4px; font-weight: 600;
+}
+.sidebar-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 20px; color: var(--text2); font-size: 13px;
+  font-weight: 500; transition: .15s;
+  border-left: 3px solid transparent;
+}
+.sidebar-item:hover { color: var(--text); background: var(--bg3); }
+.sidebar-item.active {
+  color: var(--text); background: rgba(237,14,85,.08);
+  border-left-color: var(--accent);
+}
+.sidebar-item svg { flex-shrink: 0; opacity: .7; }
+.sidebar-item.active svg { opacity: 1; color: var(--accent); }
+.sidebar-divider { border: none; border-top: 1px solid var(--border); margin: 8px 20px; }
+
+/* ── MAIN ────────────────────────────────────────────────── */
+.main { padding: 24px; overflow-y: auto; min-width: 0; }
+
+/* ── RIGHT SIDEBAR ───────────────────────────────────────── */
+.right-sidebar {
+  background: var(--bg2); border-left: 1px solid var(--border);
+  padding: 20px;
+  position: sticky; top: var(--nav-h);
+  height: calc(100vh - var(--nav-h));
+  overflow-y: auto;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SECTION HEADER
+════════════════════════════════════════════════════════════ */
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.section-title { font-size: 18px; font-weight: 700; }
+.section-link {
+  display: flex; align-items: center; gap: 4px;
+  color: var(--text2); font-size: 13px; font-weight: 500;
+  transition: .15s;
+}
+.section-link:hover { color: var(--accent); }
+
+/* ════════════════════════════════════════════════════════════
+   FEATURED (Em Destaque)
+════════════════════════════════════════════════════════════ */
+.featured {
+  display: grid; grid-template-columns: 340px 1fr;
+  gap: 0; border-radius: 12px; overflow: hidden;
+  background: var(--bg2); border: 1px solid var(--border);
+  margin-bottom: 32px; min-height: 260px;
+}
+.featured-img {
+  width: 340px; height: 260px; object-fit: cover;
+  background: var(--bg3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 80px;
+}
+.featured-body {
+  padding: 28px 28px; display: flex; flex-direction: column;
+  justify-content: center;
+}
+.featured-label {
+  font-size: 11px; font-weight: 600; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;
+}
+.featured-title { font-size: 34px; font-weight: 800; line-height: 1.1; margin-bottom: 6px; }
+.featured-meta { font-size: 13px; color: var(--text2); margin-bottom: 12px; }
+.featured-desc { font-size: 13px; color: var(--text2); line-height: 1.7; margin-bottom: 18px; max-width: 380px; }
+.featured-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--accent); color: #fff;
+  padding: 10px 20px; border-radius: 22px;
+  font-size: 13px; font-weight: 700; transition: .15s;
+}
+.btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+
+.btn-outline {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: transparent; color: var(--text);
+  border: 1.5px solid var(--border); padding: 9px 20px; border-radius: 22px;
+  font-size: 13px; font-weight: 600; transition: .15s;
+}
+.btn-outline:hover { border-color: var(--text2); background: var(--bg3); }
+
+.featured-dots { display: flex; gap: 6px; margin-top: 14px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); }
+.dot.active { background: var(--accent); }
+
+/* ════════════════════════════════════════════════════════════
+   MOVIE ROW (Lançamentos)
+════════════════════════════════════════════════════════════ */
+.movies-row-wrap { position: relative; margin-bottom: 32px; }
+.movies-row {
+  display: flex; gap: 12px;
+  overflow-x: auto; scroll-snap-type: x mandatory;
+  padding-bottom: 6px; -webkit-overflow-scrolling: touch;
+}
+.movies-row::-webkit-scrollbar { height: 4px; }
+
+.movie-card {
+  flex-shrink: 0; width: 160px;
+  scroll-snap-align: start; cursor: pointer;
+  transition: transform .2s;
+}
+.movie-card:hover { transform: translateY(-4px); }
+.movie-card:hover .movie-overlay { opacity: 1; }
+
+.movie-poster {
+  width: 160px; height: 230px; border-radius: var(--radius);
+  overflow: hidden; background: var(--bg3);
+  border: 1px solid var(--border);
+  position: relative;
+}
+.movie-poster img {
+  width: 100%; height: 100%; object-fit: cover;
+}
+.movie-poster-placeholder {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 48px;
+}
+.movie-overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,.6); border-radius: var(--radius);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: .2s;
+}
+.movie-overlay svg { color: #fff; width: 40px; height: 40px; }
+.movie-title {
+  font-size: 13px; font-weight: 600; margin-top: 8px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.movie-genre { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+.row-arrow {
+  position: absolute; top: 50%; transform: translateY(-60%);
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--bg2); border: 1px solid var(--border);
+  color: var(--text); font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10; transition: .15s;
+  display: none; /* shown via JS on hover */
+}
+.row-arrow:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.row-arrow.right { right: -18px; }
+.row-arrow.left  { left: -18px; }
+
+/* ════════════════════════════════════════════════════════════
+   EM ALTA (ranking)
+════════════════════════════════════════════════════════════ */
+.ranking-list { display: flex; flex-direction: column; gap: 2px; margin-bottom: 32px; }
+.ranking-item {
+  display: grid;
+  grid-template-columns: 28px 48px 1fr auto auto;
+  align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: var(--radius);
+  transition: .15s; cursor: pointer;
+}
+.ranking-item:hover { background: var(--bg3); }
+.ranking-num {
+  font-size: 15px; font-weight: 800; color: var(--text3);
+  text-align: right;
+}
+.ranking-num.top { color: var(--accent); }
+.ranking-thumb {
+  width: 48px; height: 66px; border-radius: 5px;
+  object-fit: cover; background: var(--bg3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0; overflow: hidden;
+}
+.ranking-info .ranking-name { font-size: 14px; font-weight: 600; }
+.ranking-info .ranking-genre { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.ranking-score {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 13px; font-weight: 700; color: var(--star);
+  flex-shrink: 0;
+}
+.ranking-action {
+  display: flex; align-items: center; gap: 6px;
+}
+.btn-icon {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--bg4); border: 1px solid var(--border);
+  color: var(--text2); display: flex; align-items: center; justify-content: center;
+  transition: .15s; flex-shrink: 0;
+}
+.btn-icon:hover { border-color: var(--accent); color: var(--accent); }
+.btn-play {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  transition: .15s; flex-shrink: 0;
+}
+.btn-play:hover { background: var(--accent2); }
+
+/* ════════════════════════════════════════════════════════════
+   RIGHT SIDEBAR COMPONENTS
+════════════════════════════════════════════════════════════ */
+.rs-title {
+  font-size: 15px; font-weight: 700; margin-bottom: 14px;
+}
+.rs-divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+
+/* Top avaliados */
+.top-item {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 12px; cursor: pointer; transition: .15s;
+  padding: 4px; border-radius: 6px;
+}
+.top-item:hover { background: var(--bg3); margin: 0 -4px 8px; padding: 4px 8px; }
+.top-thumb {
+  width: 42px; height: 58px; border-radius: 5px;
+  background: var(--bg3); flex-shrink: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; font-size: 20px;
+}
+.top-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.top-info .top-name { font-size: 13px; font-weight: 600; }
+.top-info .top-genre { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.top-score {
+  display: flex; align-items: center; gap: 3px;
+  font-size: 12px; font-weight: 700; color: var(--star);
+  margin-top: 3px;
+}
+.top-score svg { width: 11px; height: 11px; }
+.rs-more { color: var(--text2); font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.rs-more:hover { color: var(--accent); }
+
+/* Gêneros */
+.genre-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.genre-chip {
+  padding: 5px 12px; border-radius: 16px;
+  background: var(--bg3); border: 1px solid var(--border);
+  font-size: 12px; color: var(--text2); cursor: pointer; transition: .15s;
+}
+.genre-chip:hover { background: var(--bg4); color: var(--text); border-color: var(--accent); }
+.genre-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* Mais Vistos */
+.stats-row { display: flex; gap: 12px; }
+.stat-box {
+  flex: 1; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px; text-align: center;
+}
+.stat-box .stat-icon { font-size: 20px; margin-bottom: 4px; }
+.stat-box .stat-val { font-size: 20px; font-weight: 800; color: var(--text); }
+.stat-box .stat-label { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* Atividades */
+.activity-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+}
+.activity-item:last-child { border-bottom: none; }
+.activity-thumb {
+  width: 40px; height: 54px; border-radius: 4px;
+  background: var(--bg3); flex-shrink: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.activity-text .act-label { font-size: 11px; color: var(--text3); }
+.activity-text .act-name { font-size: 13px; font-weight: 600; }
+.activity-text .act-score {
+  display: flex; align-items: center; gap: 3px;
+  font-size: 12px; color: var(--star); font-weight: 700; margin-top: 2px;
+}
+.activity-time { font-size: 11px; color: var(--text3); margin-left: auto; flex-shrink: 0; white-space: nowrap; }
+
+/* Bem-vindo */
+.welcome-box {
+  background: linear-gradient(135deg, rgba(237,14,85,.15), rgba(237,14,85,.05));
+  border: 1px solid rgba(237,14,85,.25); border-radius: 10px; padding: 16px; margin-bottom: 16px;
+}
+.welcome-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.welcome-desc { font-size: 12px; color: var(--text2); margin-bottom: 12px; line-height: 1.5; }
+.btn-explore {
+  width: 100%; background: var(--accent); color: #fff;
+  padding: 9px; border-radius: 8px; font-size: 13px; font-weight: 700; transition: .15s;
+}
+.btn-explore:hover { background: var(--accent2); }
+
+/* ════════════════════════════════════════════════════════════
+   MODAL  (Login / Cadastro)
+════════════════════════════════════════════════════════════ */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,.75); backdrop-filter: blur(6px);
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; width: 100%; max-width: 440px;
+  padding: 32px; position: relative;
+  box-shadow: var(--shadow); animation: slideUp .25s ease;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.modal-close {
+  position: absolute; top: 14px; right: 14px;
+  background: var(--bg3); border: none; color: var(--text3);
+  width: 30px; height: 30px; border-radius: 50%;
+  font-size: 16px; display: flex; align-items: center; justify-content: center;
+  transition: .15s;
+}
+.modal-close:hover { background: var(--bg4); color: var(--text); }
+
+.modal-tabs {
+  display: flex; gap: 0;
+  border-bottom: 1px solid var(--border); margin-bottom: 24px;
+}
+.modal-tab {
+  flex: 1; padding: 10px; background: none; border: none;
+  font-size: 16px; font-weight: 600; color: var(--text3);
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  transition: .2s;
+}
+.modal-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+/* Form fields */
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
+.form-input {
+  width: 100%; background: var(--bg3);
+  border: 1.5px solid var(--border); border-radius: 8px;
+  color: var(--text); font-size: 14px; font-family: inherit;
+  padding: 11px 14px; transition: .2s;
+}
+.form-input:focus { outline: none; border-color: var(--accent); }
+.form-input.error { border-color: #ff4466; }
+.form-error { font-size: 12px; color: #ff4466; margin-top: 4px; display: none; }
+.form-error.visible { display: block; }
+
+.input-wrap { position: relative; }
+.input-wrap .form-input { padding-right: 42px; }
+.eye-btn {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--text3); font-size: 16px;
+}
+.eye-btn:hover { color: var(--text2); }
+
+.btn-submit {
+  width: 100%; background: var(--accent); color: #fff;
+  padding: 12px; border-radius: 8px; font-size: 15px; font-weight: 700;
+  transition: .15s; margin-bottom: 12px;
+}
+.btn-submit:hover { background: var(--accent2); }
+
+.modal-divider {
+  text-align: center; color: var(--text3); font-size: 12px;
+  position: relative; margin: 16px 0;
+}
+.modal-divider::before, .modal-divider::after {
+  content: ''; position: absolute; top: 50%;
+  width: 40%; height: 1px; background: var(--border);
+}
+.modal-divider::before { left: 0; }
+.modal-divider::after { right: 0; }
+
+.social-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn-social {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text); padding: 10px; border-radius: 8px;
+  font-size: 13px; font-weight: 500; transition: .15s;
+}
+.btn-social:hover { background: var(--bg4); border-color: var(--text3); }
+
+.modal-footer {
+  text-align: center; font-size: 12px; color: var(--text3); margin-top: 14px; line-height: 1.6;
+}
+.modal-footer a { color: var(--accent); font-weight: 600; }
+.modal-footer a:hover { text-decoration: underline; }
+
+.forgot { display: block; text-align: right; font-size: 12px; color: var(--accent); margin-top: 4px; font-weight: 500; }
+.forgot:hover { text-decoration: underline; }
+
+/* ════════════════════════════════════════════════════════════
+   DETALHE DO FILME
+════════════════════════════════════════════════════════════ */
+.film-page { display: none; }
+.film-page.active { display: block; }
+
+.film-banner {
+  width: 100%; height: 300px;
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 3px; overflow: hidden; border-radius: 10px;
+  margin-bottom: 28px;
+}
+.film-banner-cell {
+  background: var(--bg3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 60px; overflow: hidden;
+}
+.film-banner-cell img { width: 100%; height: 100%; object-fit: cover; }
+
+.film-details-grid {
+  display: grid; grid-template-columns: 1fr 280px;
+  gap: 24px; align-items: flex-start;
+}
+
+.film-left { display: flex; gap: 20px; }
+.film-poster-box {
+  width: 130px; height: 185px; border-radius: 10px;
+  background: var(--bg3); border: 1px solid var(--border);
+  flex-shrink: 0; overflow: hidden; display: flex;
+  align-items: center; justify-content: center; font-size: 48px;
+}
+.film-poster-box img { width: 100%; height: 100%; object-fit: cover; }
+
+.film-trailer-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--bg4); border: 1px solid var(--border);
+  color: var(--text2); padding: 7px 14px; border-radius: 22px;
+  font-size: 12px; font-weight: 600; margin-top: 10px; width: 130px; justify-content: center;
+  transition: .15s;
+}
+.film-trailer-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.film-info { flex: 1; }
+.film-title { font-size: 30px; font-weight: 800; margin-bottom: 4px; }
+.film-meta-row { font-size: 13px; color: var(--text2); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.film-meta-dot { color: var(--text3); }
+.film-desc { font-size: 14px; color: var(--text2); line-height: 1.7; margin-bottom: 16px; }
+.film-table { display: grid; grid-template-columns: 100px 1fr; gap: 6px 10px; font-size: 13px; margin-bottom: 16px; }
+.film-table-key { color: var(--text3); }
+.film-table-val { color: var(--text2); }
+.film-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.btn-watch {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--accent); color: #fff; padding: 10px 22px;
+  border-radius: 22px; font-size: 14px; font-weight: 700; transition: .15s;
+}
+.btn-watch:hover { background: var(--accent2); }
+
+.btn-list-add {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: transparent; border: 1.5px solid var(--border);
+  color: var(--text); padding: 9px 18px; border-radius: 22px;
+  font-size: 13px; font-weight: 600; transition: .15s;
+}
+.btn-list-add:hover { border-color: var(--text2); background: var(--bg3); }
+
+.film-tags-section { margin-top: 20px; }
+.tags-label { font-size: 12px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.tags-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-chip {
+  padding: 5px 12px; border-radius: 14px;
+  background: var(--bg3); border: 1px solid var(--border);
+  font-size: 12px; color: var(--text2);
+}
+
+/* Rating panel */
+.rating-panel {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 20px;
+}
+.rating-panel-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+
+.stars-input { display: flex; gap: 6px; margin-bottom: 8px; }
+.star-btn {
+  background: none; border: none; font-size: 30px;
+  cursor: pointer; transition: transform .15s, color .15s;
+  color: var(--border); padding: 0;
+}
+.star-btn.lit { color: var(--star); }
+.star-btn:hover { transform: scale(1.2); }
+.star-label { font-size: 13px; color: var(--text2); font-weight: 500; margin-bottom: 14px; height: 20px; }
+
+.rating-chars { text-align: right; font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+.rating-field label { font-size: 13px; color: var(--text2); font-weight: 600; margin-bottom: 6px; display: block; }
+.rating-field { margin-bottom: 14px; }
+.rating-field input.form-input { margin-bottom: 0; }
+.rating-textarea {
+  width: 100%; background: var(--bg3);
+  border: 1.5px solid var(--border); border-radius: 8px;
+  color: var(--text); font-size: 13px; font-family: inherit;
+  padding: 10px 12px; resize: vertical; min-height: 80px;
+  transition: .2s;
+}
+.rating-textarea:focus { outline: none; border-color: var(--accent); }
+
+.visibility-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.vis-option {
+  border: 1.5px solid var(--border); border-radius: 8px;
+  padding: 10px 12px; cursor: pointer; transition: .15s;
+}
+.vis-option.selected { border-color: var(--accent); background: rgba(237,14,85,.06); }
+.vis-option label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.vis-option .vis-sub { font-size: 11px; color: var(--text3); margin-top: 3px; padding-left: 22px; }
+.vis-radio { accent-color: var(--accent); }
+
+.btn-save {
+  width: 100%; background: var(--accent); color: #fff;
+  padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 700; transition: .15s;
+  margin-bottom: 10px;
+}
+.btn-save:hover { background: var(--accent2); }
+
+.share-row {
+  display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+  font-size: 13px; color: var(--text3); cursor: pointer;
+}
+.share-row:hover { color: var(--text2); }
+
+/* ════════════════════════════════════════════════════════════
+   FOOTER
+════════════════════════════════════════════════════════════ */
+footer {
+  background: var(--bg2); border-top: 1px solid var(--border);
+  padding: 20px 28px; display: flex; align-items: center; flex-wrap: wrap; gap: 16px;
+}
+.footer-logo { font-size: 20px; font-weight: 800; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.footer-links a { font-size: 12px; color: var(--text3); transition: .15s; }
+.footer-links a:hover { color: var(--text2); }
+.footer-social { margin-left: auto; display: flex; gap: 12px; }
+.footer-social a {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--bg3); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: var(--text2); transition: .15s;
+}
+.footer-social a:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ════════════════════════════════════════════════════════════
+   RESPONSIVE
+════════════════════════════════════════════════════════════ */
+@media (max-width: 1100px) {
+  :root { --right-w: 0px; }
+  .layout { grid-template-columns: var(--sidebar-w) 1fr; }
+  .right-sidebar { display: none; }
+}
+
+@media (max-width: 768px) {
+  :root { --sidebar-w: 0px; }
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .featured { grid-template-columns: 1fr; }
+  .featured-img { width: 100%; height: 200px; }
+  .nav-links { display: none; }
+  .film-details-grid { grid-template-columns: 1fr; }
+  .film-banner { height: 180px; }
+  .film-left { flex-direction: column; }
+  .film-poster-box { width: 100%; height: 200px; }
+}
+
+@media (max-width: 480px) {
+  .navbar { padding: 0 14px; gap: 10px; }
+  .main { padding: 16px; }
+  .featured-body { padding: 16px; }
+  .featured-title { font-size: 24px; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   VIEWS (page routing simulation)
+════════════════════════════════════════════════════════════ */
+.page { display: none; }
+.page.active { display: block; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ NAVBAR ════════════════════════ -->
+<header class="navbar">
+  <a href="#" class="nav-logo" onclick="goTo('home')">Reevy</a>
+
+  <div class="nav-search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input type="text" placeholder="Busque filmes, séries, pessoas...">
+  </div>
+
+  <nav class="nav-links">
+    <a class="nav-link active" href="#" onclick="goTo('home')">Início</a>
+    <a class="nav-link" href="#">Filmes</a>
+    <a class="nav-link" href="#">Séries</a>
+    <a class="nav-link" href="#">Em Cartaz</a>
+    <a class="nav-link" href="#">Listas</a>
+    <a class="nav-link" href="#">Explorar ▾</a>
+  </nav>
+
+  <div class="nav-right">
+    <button class="btn-add" id="btn-add" onclick="openModal()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg>
+      Adicionar
+    </button>
+
+    <!-- Guest state -->
+    <button class="btn-outline" id="btn-entrar" onclick="openModal()" style="display:none;padding:7px 16px;font-size:13px">Entrar</button>
+
+    <!-- Logged state -->
+    <div class="dropdown" id="user-dropdown" style="display:none">
+      <button class="user-btn" onclick="toggleDropdown()">
+        <div class="user-avatar" id="nav-avatar">O</div>
+        <span id="nav-name">Olliver</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="dropdown-menu" id="dropdown-menu">
+        <div class="dropdown-header">
+          <div class="dropdown-avatar-lg" id="dd-avatar">O</div>
+          <div>
+            <div class="dropdown-name" id="dd-name">Olliver</div>
+            <div class="dropdown-email" id="dd-email">oliver@reevy.com</div>
+          </div>
+        </div>
+        <button class="dropdown-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          Perfil
+        </button>
+        <button class="dropdown-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          Configurações
+        </button>
+        <hr class="dropdown-divider">
+        <button class="dropdown-item danger" onclick="logout()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          Sair
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════ PAGE: HOME ════════════════════ -->
+<div class="page active" id="page-home">
+  <div class="layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-group">
+        <a class="sidebar-item active" href="#" onclick="goTo('home')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Início
+        </a>
+        <a class="sidebar-item" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          Descobrir
+        </a>
+        <a class="sidebar-item" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          Em Alta
+        </a>
+        <a class="sidebar-item" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Mais Avaliados
+        </a>
+        <a class="sidebar-item" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Gêneros
+        </a>
+        <a class="sidebar-item" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Lançamentos
+        </a>
+      </div>
+
+      <hr class="sidebar-divider">
+
+      <div class="sidebar-group">
+        <div class="sidebar-label">Pessoal</div>
+        <a class="sidebar-item" href="#" id="sb-atividades">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Minhas Atividades
+        </a>
+        <a class="sidebar-item" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          Favoritos
+        </a>
+        <a class="sidebar-item" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          Listas
+        </a>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+      <!-- Em Destaque -->
+      <div class="section-header">
+        <h2 class="section-title">Em Destaque</h2>
+      </div>
+
+      <div class="featured">
+        <div class="featured-img">🏚️</div>
+        <div class="featured-body">
+          <div class="featured-label">Drama · Destaque</div>
+          <h1 class="featured-title">O Farol</h1>
+          <div class="featured-meta">Drama &nbsp;•&nbsp; 2019 &nbsp;•&nbsp; 1h 49m</div>
+          <p class="featured-desc">
+            Uma viagem ao fim da mente, conectando delírio e isolamento em uma atmosfera densa e perturbadora.
+            Entre o mar e a insanidade, dois homens enfrentam algo que não está fora, mas dentro.
+          </p>
+          <div class="featured-actions">
+            <button class="btn-primary" onclick="goTo('film')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Ver detalhes
+            </button>
+            <button class="btn-outline">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+              Adicionar à lista
+            </button>
+          </div>
+          <div class="featured-dots">
+            <div class="dot active"></div><div class="dot"></div>
+            <div class="dot"></div><div class="dot"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lançamentos -->
+      <div class="section-header">
+        <h2 class="section-title">Lançamentos</h2>
+        <a class="section-link" href="#">
+          Ver todos
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+      </div>
+      <div class="movies-row-wrap">
+        <div class="movies-row" id="launches-row">
+          <!-- cards generated by JS -->
+        </div>
+      </div>
+
+      <!-- Em Alta -->
+      <div class="section-header">
+        <h2 class="section-title">Em Alta</h2>
+        <a class="section-link" href="#">
+          Ver todos
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+      </div>
+      <div class="ranking-list" id="ranking-list">
+        <!-- generated by JS -->
+      </div>
+
+    </main>
+
+    <!-- RIGHT SIDEBAR — logged -->
+    <aside class="right-sidebar" id="rs-logged" style="display:none">
+      <!-- Bem-vindo -->
+      <div class="welcome-box">
+        <div class="welcome-title">Bem-vindo de volta, Olliver! 👋</div>
+        <p class="welcome-desc">Continue explorando e descubra novos filmes incríveis para assistir.</p>
+        <button class="btn-explore">Explorar agora</button>
+      </div>
+
+      <!-- Atividades recentes -->
+      <div class="rs-title">Atividades Recentes</div>
+      <div class="activity-item">
+        <div class="activity-thumb">🎬</div>
+        <div class="activity-text">
+          <div class="act-label">Você avaliou</div>
+          <div class="act-name">Título do Filme</div>
+          <div class="act-score">★ 4.5</div>
+        </div>
+        <span class="activity-time">há 2h</span>
+      </div>
+      <div class="activity-item">
+        <div class="activity-thumb">🎭</div>
+        <div class="activity-text">
+          <div class="act-label">Adicionou à lista</div>
+          <div class="act-name">Minha Lista</div>
+        </div>
+        <span class="activity-time">há 1d</span>
+      </div>
+      <div class="activity-item">
+        <div class="activity-thumb">🎞️</div>
+        <div class="activity-text">
+          <div class="act-label">Terminou de assistir</div>
+          <div class="act-name">Título do Filme</div>
+        </div>
+        <span class="activity-time">há 2d</span>
+      </div>
+      <a class="rs-more" href="#">
+        Ver todas
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+
+      <hr class="rs-divider">
+
+      <!-- Gêneros populares -->
+      <div class="rs-title">Gêneros populares</div>
+      <div class="genre-chips" id="genre-chips-logged">
+        <!-- generated by JS -->
+      </div>
+    </aside>
+
+    <!-- RIGHT SIDEBAR — guest -->
+    <aside class="right-sidebar" id="rs-guest">
+      <!-- Filmes mais avaliados -->
+      <div class="rs-title">Filmes mais avaliados</div>
+      <div id="top-list"><!-- generated by JS --></div>
+      <a class="rs-more" href="#">
+        Ver todos
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+
+      <hr class="rs-divider">
+
+      <!-- Gêneros populares -->
+      <div class="rs-title">Gêneros populares</div>
+      <div class="genre-chips" id="genre-chips-guest">
+        <!-- generated by JS -->
+      </div>
+
+      <hr class="rs-divider">
+
+      <!-- Mais vistos -->
+      <div class="rs-title">Mais vistos</div>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-val">32K</div>
+          <div class="stat-label">Esta semana</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-val">4.7</div>
+          <div class="stat-label">Avaliação média</div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <footer>
+    <div class="footer-logo">Reevy</div>
+    <div class="footer-links">
+      <a href="#">Sobre nós</a><a href="#">Blog</a><a href="#">Carreiras</a>
+      <a href="#">Termos de uso</a><a href="#">Privacidade</a>
+      <a href="#">Política de cookies</a><a href="#">Ajuda</a>
+      <a href="#">Fale conosco</a><a href="#">Imprensa</a>
+    </div>
+    <div class="footer-social">
+      <a href="#">📷</a><a href="#">🐦</a><a href="#">📘</a>
+    </div>
+  </footer>
+</div>
+
+<!-- ═══════════════════════ PAGE: FILM DETAIL ════════════ -->
+<div class="page" id="page-film">
+  <div style="padding:0 24px">
+
+    <!-- Banner -->
+    <div class="film-banner">
+      <div class="film-banner-cell">🏚️</div>
+      <div class="film-banner-cell">🗼</div>
+      <div class="film-banner-cell">⚓</div>
+    </div>
+
+    <div class="film-details-grid">
+      <!-- LEFT -->
+      <div>
+        <div class="film-left">
+          <div>
+            <div class="film-poster-box">🏚️</div>
+            <button class="film-trailer-btn">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Ver trailer
+            </button>
+          </div>
+          <div class="film-info">
+            <h1 class="film-title">O Farol</h1>
+            <div class="film-meta-row">
+              <span>2019</span><span class="film-meta-dot">•</span>
+              <span>1h 49m</span><span class="film-meta-dot">•</span>
+              <span>Drama, Suspense</span>
+            </div>
+            <p class="film-desc">
+              Uma viagem ao fim da mente, conectando delírio e isolamento em uma atmosfera densa e perturbadora.
+              Entre o mar e a insanidade, dois homens enfrentam algo que não está fora, mas dentro.
+            </p>
+            <div class="film-table">
+              <span class="film-table-key">Direção</span><span class="film-table-val">Robert Eggers</span>
+              <span class="film-table-key">Roteiro</span><span class="film-table-val">Robert Eggers, Max Eggers</span>
+              <span class="film-table-key">Elenco</span><span class="film-table-val">Willem Dafoe, Robert Pattinson</span>
+              <span class="film-table-key">País</span><span class="film-table-val">Estados Unidos, Canadá</span>
+              <span class="film-table-key">Idioma</span><span class="film-table-val">Inglês</span>
+              <span class="film-table-key">Lançamento</span><span class="film-table-val">18 de outubro de 2019</span>
+            </div>
+            <div class="film-actions">
+              <button class="btn-watch">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                Assistir agora
+              </button>
+              <button class="btn-list-add">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                Adicionar à lista
+              </button>
+              <button class="btn-icon" title="Favoritar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+              </button>
+            </div>
+
+            <div class="film-tags-section">
+              <div class="tags-label">Gêneros</div>
+              <div class="tags-row" style="margin-bottom:12px">
+                <span class="tag-chip">Drama</span><span class="tag-chip">Suspense</span><span class="tag-chip">Psicológico</span>
+              </div>
+              <div class="tags-label">Tags</div>
+              <div class="tags-row">
+                <span class="tag-chip">Isolamento</span><span class="tag-chip">Mar</span>
+                <span class="tag-chip">Loucura</span><span class="tag-chip">Clássico Cult</span>
+                <span class="tag-chip">Atmosférico</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Rating Panel -->
+      <div class="rating-panel">
+        <div class="rating-panel-title">Avaliar Este Filme</div>
+
+        <div class="stars-input" id="stars">
+          <button class="star-btn lit" data-v="1" onclick="setStars(1)">★</button>
+          <button class="star-btn lit" data-v="2" onclick="setStars(2)">★</button>
+          <button class="star-btn lit" data-v="3" onclick="setStars(3)">★</button>
+          <button class="star-btn lit" data-v="4" onclick="setStars(4)">★</button>
+          <button class="star-btn"    data-v="5" onclick="setStars(5)">★</button>
+          <span id="star-lbl" style="margin-left:8px;font-size:13px;color:var(--text2);align-self:center">Muito bom</span>
+        </div>
+
+        <div class="rating-field">
+          <label>Minha Resenha <span style="color:var(--text3);font-weight:400">(opcional)</span></label>
+          <input class="form-input" type="text" id="review-title" placeholder="Uma obra-prima atmosférica..."
+                 oninput="updateChars()" maxlength="100">
+          <div class="rating-chars"><span id="char-count">0</span> caracteres</div>
+        </div>
+
+        <div class="rating-field">
+          <label>Minha resenha <span style="color:var(--text3);font-weight:400">(opcional)</span></label>
+          <textarea class="rating-textarea" placeholder="Robert Eggers entrega uma experiência intensa e única..."></textarea>
+        </div>
+
+        <div class="rating-field">
+          <label>Visibilidade <span style="color:var(--text3);font-weight:400">(opcional)</span></label>
+          <div class="visibility-options">
+            <div class="vis-option selected" id="vis-public" onclick="selectVis('public')">
+              <label>
+                <input type="radio" class="vis-radio" name="vis" checked> Público
+              </label>
+              <div class="vis-sub">Todos podem ver sua avaliação</div>
+            </div>
+            <div class="vis-option" id="vis-private" onclick="selectVis('private')">
+              <label>
+                <input type="radio" class="vis-radio" name="vis"> 🔒 Privado
+              </label>
+              <div class="vis-sub">Apenas você pode ver</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-save" onclick="saveReview()">Salvar Avaliação</button>
+        <div class="share-row">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          Compartilhar
+        </div>
+      </div>
+    </div>
+    <div style="height:32px"></div>
+  </div>
+
+  <footer>
+    <div class="footer-logo">Reevy</div>
+    <div class="footer-links">
+      <a href="#">Sobre nós</a><a href="#">Blog</a><a href="#">Carreiras</a>
+      <a href="#">Termos de uso</a><a href="#">Privacidade</a><a href="#">Ajuda</a>
+    </div>
+    <div class="footer-social">
+      <a href="#">📷</a><a href="#">🐦</a><a href="#">📘</a>
+    </div>
+  </footer>
+</div>
+
+<!-- ═══════════════════════ MODAL ════════════════════════ -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+
+    <div class="modal-tabs">
+      <button class="modal-tab active" id="tab-login" onclick="switchTab('login')">Entrar</button>
+      <button class="modal-tab" id="tab-register" onclick="switchTab('register')">Cadastrar</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="form-login">
+      <div class="form-group">
+        <label class="form-label">E-mail</label>
+        <input class="form-input" type="email" id="inp-email" placeholder="seu@email.com">
+        <div class="form-error" id="err-email">E-mail ou senha incorretos.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Senha</label>
+        <div class="input-wrap">
+          <input class="form-input" type="password" id="inp-pass" placeholder="Digite sua senha">
+          <button class="eye-btn" onclick="togglePass('inp-pass')">👁</button>
+        </div>
+        <div class="form-error" id="err-pass">E-mail ou senha incorretos.</div>
+        <a class="forgot" href="#">Esqueci a senha?</a>
+      </div>
+      <button class="btn-submit" onclick="doLogin()">Entrar</button>
+      <div class="modal-divider">Ou</div>
+      <div class="social-btns">
+        <button class="btn-social" onclick="socialLogin()">
+          <span>🔵</span> Entrar com Google
+        </button>
+        <button class="btn-social" onclick="socialLogin()">
+          <span>📘</span> Entrar com Facebook
+        </button>
+      </div>
+      <div class="modal-footer">
+        Ao continuar, você concorda com nossos
+        <a href="#">Termos de uso</a> e <a href="#">Política de Privacidade</a>.
+      </div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="form-register" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Nome</label>
+        <input class="form-input" type="text" id="inp-nome" placeholder="Seu nome completo">
+      </div>
+      <div class="form-group">
+        <label class="form-label">E-mail</label>
+        <input class="form-input" type="email" id="inp-reg-email" placeholder="seu@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Senha</label>
+        <div class="input-wrap">
+          <input class="form-input" type="password" id="inp-reg-pass" placeholder="Crie uma senha forte">
+          <button class="eye-btn" onclick="togglePass('inp-reg-pass')">👁</button>
+        </div>
+      </div>
+      <button class="btn-submit" onclick="doRegister()">Criar conta</button>
+      <div class="modal-divider">Ou cadastre-se com</div>
+      <div class="social-btns">
+        <button class="btn-social" onclick="socialLogin()">🔵 Google</button>
+        <button class="btn-social" onclick="socialLogin()">📘 Facebook</button>
+      </div>
+      <div class="modal-footer">
+        Ao criar conta, você concorda com nossos
+        <a href="#">Termos de uso</a> e <a href="#">Política de Privacidade</a>.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ JAVASCRIPT ════════════════════ -->
+<script>
+// ── DATA ────────────────────────────────────────────────────
+const EMOJIS = ['🎬','🎭','🎥','🌊','🌑','🔥','⚡','🏔️','🎞️','🌲','🗡️','🌸'];
+const GENRES = ['Ação','Drama','Comédia','Suspense','Terror','Romance','Ficção Científica','Animação','Aventura','Documentário'];
+
+const LAUNCHES = [
+  { title:'Título do Filme', genre:'Drama', emoji:'🎭' },
+  { title:'Título do Filme', genre:'Ação', emoji:'🔥' },
+  { title:'Título do Filme', genre:'Suspense', emoji:'🌊' },
+  { title:'Título do Filme', genre:'Terror', emoji:'🌑' },
+  { title:'Título do Filme', genre:'Aventura', emoji:'⚡' },
+  { title:'Título do Filme', genre:'Drama', emoji:'🎞️' },
+  { title:'Título do Filme', genre:'Sci-Fi', emoji:'🌸' },
+];
+
+const RANKING = [
+  { name:'Título do Filme', genre:'Drama', score:'4.8', emoji:'🎬' },
+  { name:'Título do Filme', genre:'Ação', score:'4.6', emoji:'🎭' },
+  { name:'Título do Filme', genre:'Suspense', score:'4.5', emoji:'🌊' },
+];
+
+const TOP_RATED = [
+  { name:'Tudo é o Fim', genre:'Drama', score:'4.9', emoji:'🎬' },
+  { name:'Título do Filme', genre:'Drama', score:'4.8', emoji:'🎭' },
+  { name:'Todo o Fim', genre:'Drama', score:'4.7', emoji:'🌊' },
+  { name:'Tudo é o Filme', genre:'Drama', score:'4.6', emoji:'⚡' },
+  { name:'Tudo é o Fim', genre:'Drama', score:'4.6', emoji:'🏔️' },
+];
+
+// ── STATE ─────────────────────────────────────────────────
+let isLogged = false;
+let currentPage = 'home';
+let currentRating = 4;
+
+// ── INIT ──────────────────────────────────────────────────
+function init() {
+  renderLaunches();
+  renderRanking();
+  renderTopRated();
+  renderGenreChips();
+  updateAuthUI();
+}
+
+function renderLaunches() {
+  const row = document.getElementById('launches-row');
+  row.innerHTML = LAUNCHES.map(m => `
+    <div class="movie-card" onclick="goTo('film')">
+      <div class="movie-poster">
+        <div class="movie-poster-placeholder">${m.emoji}</div>
+        <div class="movie-overlay">
+          <svg viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </div>
+      </div>
+      <div class="movie-title">${m.title}</div>
+      <div class="movie-genre">${m.genre}</div>
+    </div>`).join('');
+}
+
+function renderRanking() {
+  const list = document.getElementById('ranking-list');
+  list.innerHTML = RANKING.map((r, i) => `
+    <div class="ranking-item" onclick="goTo('film')">
+      <div class="ranking-num ${i < 3 ? 'top' : ''}">${i+1}</div>
+      <div class="ranking-thumb">${r.emoji}</div>
+      <div class="ranking-info">
+        <div class="ranking-name">${r.name}</div>
+        <div class="ranking-genre">${r.genre}</div>
+      </div>
+      <div class="ranking-score">★ ${r.score}</div>
+      <div class="ranking-action">
+        <button class="btn-icon" onclick="event.stopPropagation()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <button class="btn-play" onclick="event.stopPropagation()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+function renderTopRated() {
+  const el = document.getElementById('top-list');
+  if (!el) return;
+  el.innerHTML = TOP_RATED.map(t => `
+    <div class="top-item" onclick="goTo('film')">
+      <div class="top-thumb">${t.emoji}</div>
+      <div class="top-info">
+        <div class="top-name">${t.name}</div>
+        <div class="top-genre">${t.genre}</div>
+        <div class="top-score">
+          <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          ${t.score}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderGenreChips() {
+  ['genre-chips-guest','genre-chips-logged'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = GENRES.map((g, i) =>
+      `<span class="genre-chip ${i===0 ? 'active' : ''}" onclick="this.parentElement.querySelectorAll('.genre-chip').forEach(c=>c.classList.remove('active'));this.classList.add('active')">${g}</span>`
+    ).join('');
+  });
+}
+
+// ── ROUTING ────────────────────────────────────────────────
+function goTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  window.scrollTo(0, 0);
+  currentPage = page;
+}
+
+// ── AUTH UI ────────────────────────────────────────────────
+function updateAuthUI() {
+  const rsGuest  = document.getElementById('rs-guest');
+  const rsLogged = document.getElementById('rs-logged');
+  const ddrop    = document.getElementById('user-dropdown');
+
+  if (isLogged) {
+    rsGuest.style.display  = 'none';
+    rsLogged.style.display = 'block';
+    ddrop.style.display    = 'block';
+  } else {
+    rsGuest.style.display  = 'block';
+    rsLogged.style.display = 'none';
+    ddrop.style.display    = 'none';
+  }
+}
+
+function logout() {
+  isLogged = false;
+  closeDropdown();
+  updateAuthUI();
+}
+
+// ── MODAL ─────────────────────────────────────────────────
+function openModal() {
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+function switchTab(tab) {
+  document.getElementById('form-login').style.display    = tab==='login' ? 'block' : 'none';
+  document.getElementById('form-register').style.display = tab==='register' ? 'block' : 'none';
+  document.getElementById('tab-login').classList.toggle('active', tab==='login');
+  document.getElementById('tab-register').classList.toggle('active', tab==='register');
+}
+
+function doLogin() {
+  const email = document.getElementById('inp-email').value;
+  const pass  = document.getElementById('inp-pass').value;
+  const errE  = document.getElementById('err-email');
+  const errP  = document.getElementById('err-pass');
+  errE.classList.remove('visible'); errP.classList.remove('visible');
+
+  if (!email || !pass) {
+    errE.classList.add('visible'); errP.classList.add('visible'); return;
+  }
+  // Simulate login success
+  isLogged = true;
+  closeModal();
+  updateAuthUI();
+  const name = email.split('@')[0];
+  document.getElementById('nav-name').textContent  = name;
+  document.getElementById('nav-avatar').textContent = name[0].toUpperCase();
+  document.getElementById('dd-name').textContent    = name;
+  document.getElementById('dd-email').textContent   = email;
+  document.getElementById('dd-avatar').textContent  = name[0].toUpperCase();
+}
+
+function doRegister() {
+  const nome  = document.getElementById('inp-nome').value;
+  const email = document.getElementById('inp-reg-email').value;
+  if (!nome || !email) return;
+  isLogged = true;
+  closeModal();
+  updateAuthUI();
+  document.getElementById('nav-name').textContent  = nome;
+  document.getElementById('nav-avatar').textContent = nome[0].toUpperCase();
+  document.getElementById('dd-name').textContent    = nome;
+  document.getElementById('dd-email').textContent   = email;
+  document.getElementById('dd-avatar').textContent  = nome[0].toUpperCase();
+}
+
+function socialLogin() {
+  isLogged = true;
+  closeModal();
+  updateAuthUI();
+}
+
+function togglePass(id) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+// ── DROPDOWN ───────────────────────────────────────────────
+function toggleDropdown() {
+  document.getElementById('dropdown-menu').classList.toggle('open');
+}
+function closeDropdown() {
+  document.getElementById('dropdown-menu').classList.remove('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.dropdown')) closeDropdown();
+});
+
+// ── STARS ─────────────────────────────────────────────────
+const STAR_LABELS = ['','Horrível','Ruim','Regular','Muito bom','Obra-prima'];
+
+function setStars(n) {
+  currentRating = n;
+  document.querySelectorAll('.star-btn[data-v]').forEach(b => {
+    b.classList.toggle('lit', parseInt(b.dataset.v) <= n);
+  });
+  document.getElementById('star-lbl').textContent = STAR_LABELS[n] || '';
+}
+
+// hover preview
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.star-btn[data-v]').forEach(b => {
+    b.addEventListener('mouseenter', () => {
+      const v = parseInt(b.dataset.v);
+      document.querySelectorAll('.star-btn[data-v]').forEach(s =>
+        s.classList.toggle('lit', parseInt(s.dataset.v) <= v));
+      document.getElementById('star-lbl').textContent = STAR_LABELS[v];
+    });
+    b.addEventListener('mouseleave', () => setStars(currentRating));
+  });
+});
+
+// ── REVIEW ────────────────────────────────────────────────
+function updateChars() {
+  const val = document.getElementById('review-title').value;
+  document.getElementById('char-count').textContent = val.length;
+}
+
+function selectVis(v) {
+  document.getElementById('vis-public').classList.toggle('selected', v === 'public');
+  document.getElementById('vis-private').classList.toggle('selected', v === 'private');
+}
+
+function saveReview() {
+  const title = document.getElementById('review-title').value;
+  alert(`✅ Avaliação salva!\nNota: ${currentRating} ★\n${title ? 'Resenha: ' + title : ''}`);
+}
+
+// ── RUN ───────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
